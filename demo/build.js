@@ -35,9 +35,9 @@ const css = fs.readFileSync(path.join(ROOT, 'public/style.css'), 'utf8') + '\n' 
 const dataUri = (f) => 'data:image/png;base64,' + fs.readFileSync(path.join(ROOT, 'public', f)).toString('base64');
 const app = fs.readFileSync(path.join(ROOT, 'public/app.js'), 'utf8').replace(/<\/script/gi, '<\\/script')
   .replace('"/emblem-light.png"', () => `"${dataUri('emblem-light.png')}"`).replace('"/emblem-color.png"', () => `"${dataUri('emblem-color.png')}"`);
-const icon = 'data:image/svg+xml;base64,' + Buffer.from(fs.readFileSync(path.join(ROOT, 'public/icon.svg'))).toString('base64');
+const icon = 'data:image/png;base64,' + Buffer.from(fs.readFileSync(path.join(ROOT, 'public/favicon-64.png'))).toString('base64');
 let page = html
-  .replace('<link rel="icon" href="/icon.svg" type="image/svg+xml">', `<link rel="icon" href="${icon}" type="image/svg+xml">`)
+  .replace('<link rel="icon" href="/favicon-64.png?v=2" type="image/png" sizes="64x64">', `<link rel="icon" href="${icon}" type="image/png">`)
   .replace(/<link rel="(manifest|apple-touch-icon)"[^>]*>\n/g, '')
   .replace('<title>اقرأ | منصة المسابقات القرآنية</title>', '<title>اقرأ | منصة المسابقات القرآنية (تجريبية)</title>')
   .replace('<link rel="stylesheet" href="/style.css">', () => `<style>\n${css}\n</style>`)
