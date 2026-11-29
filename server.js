@@ -8,6 +8,7 @@ const R = require('./lib/rules');
 const { seedIfEmpty, copyCompetition } = require('./lib/seed');
 
 const U = require('./lib/util');
+const P = require('./lib/platform');
 const { ROLES, SECTIONS, REG_ST, COMP_ST, SPECIALTIES, Bad, str, wrap, need, audit, isTop, scope, inScope, comp } = U;
 const PAGE = 25;
 
@@ -90,9 +91,11 @@ app.post('/api/signup', wrap((req, res) => {
     throw new Bad('يوجد حساب بهذا الرقم. سجّل الدخول، أو تواصل مع الإدارة التنفيذية لاستعادة الحساب.', 409);
   const now = Date.now();
   const uid = db.transaction(() => {
-    const id = db.prepare("INSERT INTO users(login,name,phone,email,role,pass_hash,created_at) VALUES (?,?,?,?,'contestant',?,?)").run(nid, name, phone, email, auth.hashPassword(b.password), now).lastInsertRowid;
+    // ولي الأمر (أو من لا يشارك في المسابقة) يُنشئ حساب «عضو المنصة»، والمتسابق حساب «متسابق» كما كان
+    const role = b.kind === 'member' ? 'member' : 'contestant';
+    const id = db.prepare('INSERT INTO users(login,name,phone,email,role,pass_hash,created_at) VALUES (?,?,?,?,?,?,?)').run(nid, name, phone, email, role, auth.hashPassword(b.password), now).lastInsertRowid;
     const pid = db.prepare('INSERT INTO people(user_id,national_id,full_name,phone,created_at,updated_at) VALUES (?,?,?,?,?,?)').run(id, nid, name, phone, now, now).lastInsertRowid;
-    audit({ id }, 'signup', 'person', pid, { summary: 'إنشاء حساب متسابق' });
+    audit({ id }, 'signup', 'person', pid, { summary: role === 'member' ? 'إنشاء حساب عضو في المنصة' : 'إنشاء حساب متسابق' });
     return id;
   })();
   auth.createSession(res, uid);
@@ -100,7 +103,7 @@ app.post('/api/signup', wrap((req, res) => {
 }));
 
 app.use('/api', (req, res, next) => (['/meta', '/login', '/signup', '/public', '/health'].includes(req.path) ? next() : auth.requireAuth(req, res, next)));
-app.get('/api/me', wrap((req) => ({ user: publicUser(req.user) })));
+app.get('/api/me', wrap((req) => ({ user: publicUser(req.user), platform: P.summary(req.user) })));
 app.post('/api/password', wrap((req, res) => {
   const { current, next: np } = req.body || {};
   if (!auth.checkPassword(String(current || ''), req.user.pass_hash)) throw new Bad('كلمة المرور الحالية غير صحيحة');
@@ -503,6 +506,8 @@ function staffFields(b, partial) {
   return f;
 }
 function checkStaff(f) {
+  // عضو المنصة (معلم، مشرف...) لا يعمل في المسابقة: قسمه اختياري، وأدواره تُمنح من «أدوار الحساب»
+  if (f.role === 'member') { f.specialty = ''; return; }
   if (f.role === 'top') { f.section = ''; } else if (!f.section) throw new Bad('حدد القسم الذي يعمل فيه الحساب (رجال أو نساء)');
   if (f.role !== 'judge') f.specialty = '';
   else if (!f.specialty) throw new Bad('حدد تخصص المحكم');
@@ -568,6 +573,7 @@ app.get('/api/audit', need(isTop), wrap((req) => {
 }));
 
 // التشغيل الميداني: اللجان والحضور والطوابير والنداء وشاشة الانتظار
+P.routes(app);
 require('./lib/field')(app);
 // الرصد والنتائج
 require('./lib/judging')(app);

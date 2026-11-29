@@ -8,7 +8,7 @@
     "start": "node server.js",
     "create-admin": "node scripts/create-admin.js",
     "backup": "node scripts/backup.js",
-    "test": "node scripts/test.js"
+    "test": "node scripts/test.js && node scripts/test-platform.js"
   },
   "engines": {
     "node": ">=20"
