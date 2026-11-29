@@ -41,7 +41,7 @@ function pwBox(title, login, pass) {
 
 // ---------- التوجيه والأدوار ----------
 const NAV = {
-  public: [['home', 'تعريف المسابقة'], ['login', 'تسجيل الدخول'], ['signup', 'إنشاء حساب متسابق']],
+  public: [['home', 'تعريف المسابقة'], ['login', 'تسجيل الدخول'], ['signup', 'إنشاء حساب']],
   contestant: [['my', 'مشاركتي'], ['tests', 'اختبار التفسير'], ['family', 'أبنائي'], ['home', 'تعريف المسابقة'], ['account', 'حسابي']],
   member: [['family', 'أبنائي'], ['home', 'تعريف المسابقة'], ['account', 'حسابي']],
   judge: [['grade', 'الرصد'], ['queues', 'طابور لجنتي'], ['space', 'مساحتي'], ['home', 'تعريف المسابقة'], ['account', 'حسابي']],
@@ -166,7 +166,7 @@ const vLogin = () => `<div class="auth card"><span class="emb">${LOGO_C}</span><
   ${meta.allowSignup ? '<p class="switch">ليس لديك حساب متسابق؟ <a href="#signup">أنشئ حسابًا</a></p>' : ''}
   <p class="switch note">نسيت كلمة المرور؟ تواصل مع الإدارة التنفيذية لقسمك لإعادة تعيينها.</p></div>`;
 const vSignup = () => !meta.allowSignup ? `<div class="auth card"><h1>إنشاء حساب</h1><p>إنشاء الحسابات من الموقع متوقف حاليًا. تواصل مع إدارة المسابقة.</p></div>` :
-  `<div class="auth card"><span class="emb">${LOGO_C}</span><h1>إنشاء حساب متسابق</h1><p class="note">حساب واحد لكل متسابق، ومنه يسجّل في الفروع ويتابع مشاركاته.${pub.competition && !pub.competition.state.open ? ' التسجيل في الدورة الحالية غير متاح الآن، ويمكنك إنشاء الحساب مسبقًا.' : ''}</p>
+  `<div class="auth card"><span class="emb">${LOGO_C}</span><h1>إنشاء حساب</h1><p class="note">حساب واحد لكل شخص: المتسابق يسجّل منه في الفروع ويتابع مشاركاته، وولي الأمر يضيف منه أبناءه.${pub.competition && !pub.competition.state.open ? ' التسجيل في الدورة الحالية غير متاح الآن، ويمكنك إنشاء الحساب مسبقًا.' : ''}</p>
   <form data-form="signup"><p class="err" hidden></p>
   <div class="field"><label for="s-kind">أُنشئ الحساب بصفتي <span class="req">*</span></label><select id="s-kind"><option value="contestant">متسابق في المسابقة</option><option value="member">ولي أمر (أسجّل أبنائي)</option></select><small>ولي الأمر يضيف أبناءه من «أبنائي» بعد إنشاء الحساب.</small></div>
   <div class="field"><label for="s-id">رقم الهوية أو الرقم الشخصي <span class="req">*</span></label><input id="s-id" class="ltr" inputmode="numeric" autocomplete="off" required><small>من 6 إلى 20 رقمًا، وهو رقم الدخول إلى حسابك.</small></div>
