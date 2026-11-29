@@ -584,6 +584,9 @@ N.routes(app);
 app.use('/api', (req, res) => res.status(404).json({ error: 'غير موجود' }));
 
 // ---------- الواجهة ----------
+// الدخول الموحّد عبر البوابة (يتفعّل عند ضبط SSO_PORTAL_URL و SSO_SECRET)
+require('./lib/sso')(app, { db, auth, appId: 'iqra', loginCol: 'login', deny: ['contestant'] });
+
 app.use(express.static(path.join(__dirname, 'public'), { index: 'index.html', maxAge: '1h', setHeaders: (res, p) => { if (/\.(js|css|html)$/.test(p)) res.setHeader('Cache-Control', 'no-cache'); } }));
 app.get('*', (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
 
