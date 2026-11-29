@@ -22,7 +22,8 @@ class Database {
     this.v = ver();
   }
   sync() { if (ver() !== this.v) this.load(); }
-  pragma() { return []; }
+  // تشغيل/إيقاف فحص المراجع يُمرَّر (تحتاجه ترقية جدول الحسابات)، وبقية الأوامر لا أثر لها في العرض
+  pragma(s) { if (/^\s*foreign_keys\s*=/i.test(String(s))) this.db.exec('PRAGMA ' + s); return []; }
   exec(sql) { try { this.db.exec(sql); } catch (e) { throw tag(e); } return this; }
   prepare(sql) {
     const self = this;

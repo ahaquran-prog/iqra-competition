@@ -42,7 +42,8 @@ function pwBox(title, login, pass) {
 // ---------- التوجيه والأدوار ----------
 const NAV = {
   public: [['home', 'تعريف المسابقة'], ['login', 'تسجيل الدخول'], ['signup', 'إنشاء حساب متسابق']],
-  contestant: [['my', 'مشاركتي'], ['tests', 'اختبار التفسير'], ['home', 'تعريف المسابقة'], ['account', 'حسابي']],
+  contestant: [['my', 'مشاركتي'], ['tests', 'اختبار التفسير'], ['family', 'أبنائي'], ['home', 'تعريف المسابقة'], ['account', 'حسابي']],
+  member: [['family', 'أبنائي'], ['home', 'تعريف المسابقة'], ['account', 'حسابي']],
   judge: [['grade', 'الرصد'], ['queues', 'طابور لجنتي'], ['space', 'مساحتي'], ['home', 'تعريف المسابقة'], ['account', 'حسابي']],
   coordinator: [['queues', 'النداء'], ['space', 'مساحتي'], ['home', 'تعريف المسابقة'], ['account', 'حسابي']],
   chief: [['results', 'النتائج والاعتماد'], ['tests', 'اختبارات التفسير'], ['committees', 'اللجان والمحكمون'], ['regs', 'المسجلون (اطلاع)'], ['home', 'تعريف المسابقة'], ['account', 'حسابي']],
@@ -167,6 +168,7 @@ const vLogin = () => `<div class="auth card"><span class="emb">${LOGO_C}</span><
 const vSignup = () => !meta.allowSignup ? `<div class="auth card"><h1>إنشاء حساب</h1><p>إنشاء الحسابات من الموقع متوقف حاليًا. تواصل مع إدارة المسابقة.</p></div>` :
   `<div class="auth card"><span class="emb">${LOGO_C}</span><h1>إنشاء حساب متسابق</h1><p class="note">حساب واحد لكل متسابق، ومنه يسجّل في الفروع ويتابع مشاركاته.${pub.competition && !pub.competition.state.open ? ' التسجيل في الدورة الحالية غير متاح الآن، ويمكنك إنشاء الحساب مسبقًا.' : ''}</p>
   <form data-form="signup"><p class="err" hidden></p>
+  <div class="field"><label for="s-kind">أُنشئ الحساب بصفتي <span class="req">*</span></label><select id="s-kind"><option value="contestant">متسابق في المسابقة</option><option value="member">ولي أمر (أسجّل أبنائي)</option></select><small>ولي الأمر يضيف أبناءه من «أبنائي» بعد إنشاء الحساب.</small></div>
   <div class="field"><label for="s-id">رقم الهوية أو الرقم الشخصي <span class="req">*</span></label><input id="s-id" class="ltr" inputmode="numeric" autocomplete="off" required><small>من 6 إلى 20 رقمًا، وهو رقم الدخول إلى حسابك.</small></div>
   <div class="field"><label for="s-name">الاسم الرباعي <span class="req">*</span></label><input id="s-name" autocomplete="name" required></div>
   <div class="field"><label for="s-phone">الهاتف الأساسي <span class="req">*</span></label><input id="s-phone" class="ltr" type="tel" inputmode="tel" autocomplete="tel" required><small>مع رمز الدولة إن كان خارج الدولة، مثل ‎+973‎.</small></div>
@@ -492,7 +494,7 @@ async function vUsers() {
   <div class="card"><div class="filters"><select id="u-role" aria-label="الدور">${opts(Object.entries(meta.roles).filter(([k]) => k !== 'contestant'), S.usersRole, 'كل حسابات الكادر')}<option value="contestant" ${S.usersRole === 'contestant' ? 'selected' : ''}>حسابات المتسابقين</option></select></div>
   ${rows.length ? `<div class="scroll"><table class="list stack"><thead><tr><th>الاسم</th><th>الدخول</th><th>الدور</th><th>القسم</th><th>آخر دخول</th><th>الحالة</th><th></th></tr></thead><tbody>
   ${rows.map((u) => `<tr><td><b>${esc(u.name)}</b>${u.specialty ? `<br><small class="note">${esc(u.specialty)}</small>` : ''}</td><td class="ltr">${esc(u.login)}</td><td>${esc(u.roleName)}</td><td>${esc(u.role === 'contestant' ? '—' : u.sectionName)}</td><td class="n">${esc(fmt(u.lastLogin) || '—')}</td><td>${u.active ? (u.mustChange ? '<span class="tag warn">لم يغيّر كلمة المرور</span>' : '<span class="tag ok">نشط</span>') : '<span class="tag bad">موقوف</span>'}</td>
-  <td><div class="acts">${u.role !== 'contestant' ? `<button class="btn sm" data-act="edit-user" data-id="${u.id}">تعديل</button><button class="btn sm" data-act="reset-u" data-id="${u.id}">كلمة مرور مؤقتة</button>` : ''}${u.id !== me.id ? `<button class="btn sm ${u.active ? 'badb' : 'okb'}" data-act="toggle-u" data-id="${u.id}">${u.active ? 'إيقاف' : 'تفعيل'}</button>` : ''}</div></td></tr>`).join('')}
+  <td><div class="acts">${u.role !== 'contestant' ? `<button class="btn sm" data-act="edit-user" data-id="${u.id}">تعديل</button><button class="btn sm" data-act="reset-u" data-id="${u.id}">كلمة مرور مؤقتة</button>` : ''}${u.role !== 'screen' ? `<button class="btn sm" data-act="urole" data-id="${u.id}">أدوار الوحدات</button>` : ''}${u.id !== me.id ? `<button class="btn sm ${u.active ? 'badb' : 'okb'}" data-act="toggle-u" data-id="${u.id}">${u.active ? 'إيقاف' : 'تفعيل'}</button>` : ''}</div></td></tr>`).join('')}
   </tbody></table></div>` : '<div class="empty"><p>لا توجد حسابات.</p></div>'}</div>`;
 }
 function userForm(u) {
@@ -506,6 +508,41 @@ function userForm(u) {
   <div class="row2"><div class="field"><label for="u-phone">الهاتف</label><input id="u-phone" class="ltr" value="${esc(u ? u.phone : '')}"></div><div class="field"><label for="u-email">البريد</label><input id="u-email" class="ltr" type="email" value="${esc(u ? u.email : '')}"></div></div>
   <p class="note">الإدارة التنفيذية ورئيس التحكيم والمحكمون يرون قسمهم فقط. الإدارة العليا ترى القسمين.</p>
   <div class="acts"><button class="btn pri" type="submit">${u ? 'حفظ' : 'إنشاء الحساب'}</button><button class="btn" type="button" data-act="close">إلغاء</button></div></form>`);
+}
+
+// ---------- المنصة الموحّدة: أبنائي (ولي الأمر) ----------
+async function pmeta() { if (!S.pmeta) S.pmeta = await api('/platform/meta'); return S.pmeta; }
+async function vFamily() {
+  const [{ children }, pm] = await Promise.all([api('/family'), pmeta()]);
+  S.children = children;
+  return `<div class="head"><div><h1>أبنائي</h1><p>ملفات أبنائك في منصة الجمعية. منها يُسجَّلون لاحقًا في الحلقات والبرامج، وتتابع حضورهم ونتائجهم.</p></div><div class="acts"><button class="btn pri" data-act="child-new">إضافة ابن</button></div></div>
+  <div class="card">${children.length ? `<div class="scroll"><table class="list stack"><thead><tr><th>الاسم</th><th>سنة الميلاد</th><th>القسم</th><th>الصلة</th><th></th></tr></thead><tbody>
+  ${children.map((c) => `<tr><td><b>${esc(c.fullName)}</b>${c.hasAccount ? ' <span class="tag info">له حساب خاص</span>' : ''}</td><td class="n">${esc(c.birthYear || '—')}</td><td>${esc(meta.sections[c.gender] || '—')}</td><td>${esc(c.relationName)}</td>
+  <td>${c.hasAccount ? '' : `<button class="btn sm" data-act="child-edit" data-id="${c.id}">تعديل</button>`}</td></tr>`).join('')}
+  </tbody></table></div>` : '<div class="empty"><p>لم تُضف أبناءك بعد.</p></div>'}
+  <p class="note">إن كان ابنك مسجّلًا في المنصة من قبل (مثل مشاركته في المسابقة)، تواصل مع الإدارة لربط ملفه بحسابك بعد التحقق.</p></div>`;
+}
+function childForm(c) {
+  const pm = S.pmeta;
+  modal(c ? 'تعديل بيانات ' + c.fullName : 'إضافة ابن', `<form data-form="child" data-id="${c ? c.id : ''}"><p class="err" hidden></p>
+  ${c ? '' : '<div class="field"><label for="ch-id">رقم الهوية أو الرقم الشخصي <span class="req">*</span></label><input id="ch-id" class="ltr" inputmode="numeric" autocomplete="off" required></div>'}
+  <div class="field"><label for="ch-name">الاسم الرباعي <span class="req">*</span></label><input id="ch-name" value="${esc(c ? c.fullName : '')}" required></div>
+  <div class="row2"><div class="field"><label for="ch-year">سنة الميلاد <span class="req">*</span></label><input id="ch-year" class="ltr" inputmode="numeric" value="${esc(c ? c.birthYear : '')}" required></div>
+  <div class="field"><label for="ch-gender">الجنس <span class="req">*</span></label><select id="ch-gender" required>${opts([['M', 'ذكر'], ['F', 'أنثى']], c ? c.gender : '', 'اختر…')}</select></div></div>
+  ${c ? '' : `<div class="field"><label for="ch-rel">صلتك به <span class="req">*</span></label><select id="ch-rel" required>${opts(Object.entries(pm.relations), '', 'اختر…')}</select></div>`}
+  <div class="acts"><button class="btn pri" type="submit">${c ? 'حفظ' : 'إضافة'}</button><button class="btn" type="button" data-act="close">إلغاء</button></div></form>`);
+}
+// أدوار الحساب في وحدات المنصة (الإدارة العليا)
+async function rolesBox(uid) {
+  const [{ roles }, pm] = await Promise.all([api(`/admin/users/${uid}/roles`), pmeta()]);
+  const u = S.users.find((x) => x.id === uid) || {};
+  const mods = Object.entries(pm.moduleRoles).flatMap(([m, rs]) => Object.entries(rs).map(([r, n]) => [m + ':' + r, pm.modules[m] + ' — ' + n]));
+  modal('أدوار ' + (u.name || 'الحساب'), `<p class="note">دور الحساب في المسابقة يُعدَّل من «تعديل». هنا أدواره في وحدات المنصة الأخرى، ويمكن أن يحمل أكثر من دور.</p>
+  <ul class="inbox">${roles.map((r) => `<li><div><b>${esc(r.roleName)}</b><span class="note"> · ${esc(r.moduleName)} · ${esc(r.sectionName)}</span></div>${r.id ? `<button class="btn sm badb" data-act="urole-del" data-uid="${uid}" data-id="${r.id}">سحب</button>` : ''}</li>`).join('') || '<li class="empty">لا أدوار.</li>'}</ul>
+  <form data-form="urole" data-id="${uid}"><p class="err" hidden></p><div class="row2">
+  <div class="field"><label for="ur-r">إضافة دور</label><select id="ur-r" required>${opts(mods, '', 'اختر الوحدة والدور…')}</select></div>
+  <div class="field"><label for="ur-s">القسم</label><select id="ur-s">${opts(Object.entries(meta.sections), '', 'القسمان')}</select></div></div>
+  <div class="acts"><button class="btn pri" type="submit">منح الدور</button><button class="btn" type="button" data-act="close">إغلاق</button></div></form>`);
 }
 
 // ---------- سجل التدقيق ----------
@@ -1159,7 +1196,7 @@ async function vMaterials() {
     <p class="note">المذكرة لكل الفرع ما لم تخصصها بمقرر أو فئة. «المتأهلون إلى…» تجعلها لمن تأهل إلى تلك المرحلة فقط، مثل مقاطع النهائي.${me.role === 'exec' ? ' تُرفع لقسمك؛ المذكرة المشتركة للقسمين ترفعها الإدارة العليا.' : ''}</p></div>` : ''}</div>`;
 }
 
-const VIEWS = { home: vHome, login: vLogin, signup: vSignup, account: vAccount, space: vSpace, my: vMy, regs: vRegs, dash: vDash, setup: vSettings, users: vUsers, audit: vAudit, reception: vReception, queues: vQueues, committees: vCommittees, screen: vScreen, grade: vGrade, results: vResults, tests: vTests, inbox: vInbox, schedule: vSchedule, notices: vNotices, materials: vMaterials, draws: vDraws, days: vDays, qrcheck: vQrcheck };
+const VIEWS = { family: vFamily, home: vHome, login: vLogin, signup: vSignup, account: vAccount, space: vSpace, my: vMy, regs: vRegs, dash: vDash, setup: vSettings, users: vUsers, audit: vAudit, reception: vReception, queues: vQueues, committees: vCommittees, screen: vScreen, grade: vGrade, results: vResults, tests: vTests, inbox: vInbox, schedule: vSchedule, notices: vNotices, materials: vMaterials, draws: vDraws, days: vDays, qrcheck: vQrcheck };
 
 // ---------- الأحداث ----------
 const val = (id) => (document.getElementById(id) || {}).value || '';
@@ -1206,6 +1243,10 @@ document.addEventListener('click', async (e) => {
     else if (a === 'del-row') b.closest('tr').remove();
     // الحسابات
     else if (a === 'new-user') { userForm(null); specToggle(); }
+    else if (a === 'urole') await rolesBox(+id);
+    else if (a === 'urole-del') { await api(`/admin/users/${b.dataset.uid}/roles/${id}`, { method: 'DELETE' }); toast('سُحب الدور'); await rolesBox(+b.dataset.uid); }
+    else if (a === 'child-new') { await pmeta(); childForm(null); }
+    else if (a === 'child-edit') { await pmeta(); childForm(S.children.find((c) => c.id === +id)); }
     else if (a === 'edit-user') { userForm(S.users.find((u) => u.id === +id)); specToggle(); }
     else if (a === 'reset-u') { const u = S.users.find((x) => x.id === +id); const r = await api(`/users/${id}/reset`, { method: 'POST' }); pwBox('كلمة مرور مؤقتة', u.login, r.tempPassword); }
     else if (a === 'toggle-u') { const u = S.users.find((x) => x.id === +id); await api('/users/' + id, { method: 'PATCH', body: { active: !u.active } }); toast(u.active ? 'أُوقف الحساب' : 'فُعّل الحساب'); render(); }
@@ -1400,8 +1441,19 @@ document.addEventListener('submit', async (e) => {
     if (k === 'login') { const r = await api('/login', { method: 'POST', body: { login: val('l-login'), password: val('l-pass') } }); me = r.user; let nx = null; try { nx = sessionStorage.getItem('iqraNext'); sessionStorage.removeItem('iqraNext'); } catch (e) {} if (nx) location.hash = nx; else go(homeOf()); pollUnread(); }
     else if (k === 'signup') {
       if (val('s-pass') !== val('s-pass2')) throw new Error('كلمتا المرور غير متطابقتين');
-      const r = await api('/signup', { method: 'POST', body: { nationalId: val('s-id'), fullName: val('s-name'), phone: val('s-phone'), email: val('s-email'), password: val('s-pass') } });
-      me = r.user; toast('أُنشئ حسابك'); S.wz = null; go('my');
+      const r = await api('/signup', { method: 'POST', body: { kind: val('s-kind'), nationalId: val('s-id'), fullName: val('s-name'), phone: val('s-phone'), email: val('s-email'), password: val('s-pass') } });
+      me = r.user; toast('أُنشئ حسابك'); S.wz = null; go(homeOf());
+    }
+    else if (k === 'child') {
+      const cid = f.dataset.id, body = { fullName: val('ch-name'), birthYear: val('ch-year'), gender: val('ch-gender') };
+      if (cid) await api('/family/children/' + cid, { method: 'PATCH', body });
+      else await api('/family/children', { method: 'POST', body: { ...body, nationalId: val('ch-id'), relation: val('ch-rel') } });
+      closeModal(); toast(cid ? 'حُفظت البيانات' : 'أُضيف الابن'); render();
+    }
+    else if (k === 'urole') {
+      const [module, role] = val('ur-r').split(':');
+      await api(`/admin/users/${f.dataset.id}/roles`, { method: 'POST', body: { module, role, section: val('ur-s') } });
+      toast('مُنح الدور'); await rolesBox(+f.dataset.id);
     }
     else if (k === 'password') {
       if (val('p-new') !== val('p-new2')) throw new Error('كلمتا المرور الجديدتان غير متطابقتين');
