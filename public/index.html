@@ -2,11 +2,17 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1f1130">
 <meta name="description" content="منصة اقرأ لإدارة المسابقات القرآنية: التسجيل المركزي والأهلية">
 <title>اقرأ | منصة المسابقات القرآنية</title>
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="اقرأ">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap">
 <link rel="stylesheet" href="/style.css">
@@ -16,12 +22,15 @@
 <header class="top">
   <div class="tbar">
     <a class="logo" id="brand" href="#home" aria-label="مسابقة اقرأ القرآنية — الصفحة الرئيسية"><b>اقرأ</b></a>
+    <h1 class="apptitle" id="apptitle" aria-hidden="true"></h1>
     <div class="who" id="who"></div>
   </div>
   <nav class="main" id="nav" aria-label="القائمة الرئيسية"></nav>
 </header>
 <main id="view" tabindex="-1"><p class="empty">جارٍ التحميل…</p></main>
 <footer><p><b>مسابقة اقرأ القرآنية</b></p><p id="org">جمعية اقرأ لعلوم القرآن</p><p class="ig"><span dir="ltr">@iqrasociety</span></p></footer>
+<nav class="tabs" id="tabs" aria-label="التنقل السريع"></nav>
+<div class="sheet" id="sheet" hidden><div class="sheet-bg" data-act="more-close"></div><div class="sheet-in" role="dialog" aria-modal="true" aria-label="المزيد" id="sheet-in"></div></div>
 <dialog id="dlg" aria-labelledby="dlg-t"><div class="dh"><h2 id="dlg-t"></h2><button class="x" type="button" data-act="close" aria-label="إغلاق">×</button></div><div class="db" id="dlg-b"></div></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="/app.js"></script>

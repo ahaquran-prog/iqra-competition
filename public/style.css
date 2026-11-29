@@ -462,3 +462,68 @@ tr.top10 td{background:rgba(197,155,85,.09)}tr.top10 td:first-child{box-shadow:i
 .scr-ctl #scr-voice{max-width:420px}
 .scr-ctl small{color:var(--sand);opacity:.75;font-size:14px;flex-basis:100%}
 .scr-wrap.idle{cursor:none}
+
+/* ===== واجهة الجوال كتطبيق ===== */
+.tabs,.apptitle,.acct-out{display:none}
+.sheet[hidden]{display:none}
+#view.enter{animation:viewIn .28s cubic-bezier(.2,.7,.2,1)}
+@keyframes viewIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+html{-webkit-tap-highlight-color:transparent}
+@media(max-width:760px){
+  body{padding-bottom:calc(68px + env(safe-area-inset-bottom));overscroll-behavior-y:none}
+  /* شريط علوي مدمج: الشعار، عنوان الصفحة، الإشعارات */
+  header.top{padding-top:env(safe-area-inset-top)}
+  .tbar{flex-wrap:nowrap;gap:10px;padding:8px 14px;min-height:58px}
+  .logo .wm{display:none}.logo .emb{height:40px}
+  .apptitle{display:block;flex:1;min-width:0;margin:0;opacity:0;transform:translateY(6px);transition:opacity .2s,transform .2s;font:700 18px/1.2 "IBM Plex Sans Arabic",sans-serif;color:var(--sand);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .who{margin-inline-start:0;flex-wrap:nowrap;gap:8px}
+  .who .chip,.who [data-act=logout]{display:none}
+  .who .btn.sm{min-height:38px}
+  nav.main{display:none}
+  footer{display:none}
+  main{padding:16px 14px 24px}
+  /* شريط التبويب السفلي */
+  .tabs{display:flex;position:fixed;bottom:0;inset-inline:0;z-index:30;padding:6px 6px calc(6px + env(safe-area-inset-bottom));
+    background:rgba(31,17,48,.97);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid rgba(231,222,210,.12);box-shadow:0 -8px 24px rgba(20,12,28,.18)}
+  .tabs a,.tabs button{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:54px;padding:4px 2px;border:0;border-radius:14px;background:none;
+    color:#b9adc4;text-decoration:none;font:500 11.5px/1.2 "IBM Plex Sans Arabic",sans-serif;cursor:pointer;transition:color .15s,background .15s}
+  .tabs span{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tabs a[aria-current=page],.tabs button.on{color:var(--gold);background:rgba(197,155,85,.12)}
+  .tabs a:active,.tabs button:active{transform:scale(.94)}
+  /* «المزيد»: لوحة سفلية */
+  .sheet{position:fixed;inset:0;z-index:50}
+  .sheet-bg{position:absolute;inset:0;background:rgba(20,12,28,.5);opacity:0;transition:opacity .2s}
+  .sheet-in{position:absolute;bottom:0;inset-inline:0;max-height:82vh;overflow:auto;background:var(--bg);border-radius:22px 22px 0 0;padding:8px 16px calc(18px + env(safe-area-inset-bottom));
+    transform:translateY(100%);transition:transform .22s cubic-bezier(.2,.7,.2,1);box-shadow:0 -20px 50px rgba(20,12,28,.3)}
+  .sheet.on .sheet-bg{opacity:1}.sheet.on .sheet-in{transform:none}
+  .grab{display:block;width:44px;height:5px;border-radius:3px;background:#cfc6bb;margin:4px auto 14px}
+  .sheet-me{display:flex;align-items:center;gap:12px;padding:6px 4px 16px;border-bottom:1px solid var(--line);margin-bottom:14px}
+  .sheet-me .av{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--night);color:var(--gold);font:700 20px "IBM Plex Sans Arabic",sans-serif;flex:none}
+  .sheet-me b{display:block;font-size:16px}.sheet-me small{color:var(--mute)}
+  .sheet-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px}
+  .sheet-grid a{display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 6px;border-radius:16px;background:#fff;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:13px;text-align:center;line-height:1.3}
+  .sheet-grid a svg{color:var(--copper)}
+  .sheet-grid a[aria-current=page]{border-color:var(--gold);background:#fbf6ec}
+  .btn.wide{width:100%}
+  body.scrolled .apptitle{opacity:1;transform:none}
+  .apptitle:empty{display:none}
+  .who:has(.bell){margin-inline-start:auto}
+  .acct-out{display:flex!important;margin-top:16px}
+  .sheet .btn.out,.acct-out{background:#fff;border:1px solid #e7c9c4;color:var(--bad)}
+  body:not(.authed) .who .btn.gold{display:none}
+  /* النوافذ كلوحات سفلية */
+  dialog{max-width:100%;width:100%;margin:auto 0 0;border-radius:22px 22px 0 0;max-height:92vh;padding-bottom:env(safe-area-inset-bottom)}
+  dialog[open]{animation:sheetUp .24s cubic-bezier(.2,.7,.2,1)}
+  @keyframes sheetUp{from{transform:translateY(60px);opacity:.6}to{transform:none;opacity:1}}
+  /* لمسات التطبيق: بطاقات بحواف أنعم، وحقول لا تُكبّر الصفحة في iOS، وأهداف لمس كافية */
+  .card{border-radius:18px}
+  input,select,textarea{font-size:16px}
+  .btn{min-height:46px}.btn.sm{min-height:38px}
+  .head h1{font-size:24px}
+  #toast{bottom:calc(80px + env(safe-area-inset-bottom))}
+  body.screen-mode{padding-bottom:0}
+  body.screen-mode .tabs{display:none}
+}
+@media(max-width:760px) and (display-mode:standalone){header.top{padding-top:max(env(safe-area-inset-top),6px)}}
+@media(prefers-reduced-motion:reduce){#view.enter,dialog[open]{animation:none}.sheet-in{transition:none}}
+@media print{.tabs,.sheet{display:none!important}}

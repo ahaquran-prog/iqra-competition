@@ -51,6 +51,66 @@ const NAV = {
   screen: [['screen', 'شاشة الانتظار']],
 };
 const navFor = () => NAV[me ? me.role : 'public'];
+// واجهة الجوال: شريط تبويب سفلي بأهم الصفحات لكل دور، والباقي في «المزيد»
+const TABS = { exec: ['dash', 'reception', 'queues', 'regs'], top: ['dash', 'regs', 'reception', 'results'], chief: ['results', 'committees', 'regs', 'tests'] };
+const SHORT = { 'تعريف المسابقة': 'المسابقة', 'تسجيل الدخول': 'الدخول', 'إنشاء حساب متسابق': 'حساب جديد', 'الاستقبال والحضور': 'الاستقبال', 'الطوابير والنداء': 'النداء', 'النتائج والاعتماد': 'النتائج', 'اختبار التفسير': 'التفسير', 'اختبارات التفسير': 'التفسير', 'اللجان والمحكمون': 'اللجان', 'المسجلون (اطلاع)': 'المسجلون', 'لوحة المتابعة': 'المتابعة', 'لوحة القسم': 'اللوحة', 'طابور لجنتي': 'الطابور' };
+const ic = (d) => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const ICONS = {
+  home: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
+  login: '<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="m10 17 5-5-5-5"/><path d="M15 12H3"/>',
+  signup: '<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0"/><path d="M19 8v6M16 11h6"/>',
+  my: '<path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v18H6.5A2.5 2.5 0 0 0 4 22.5z"/><path d="M4 19.5V4.5M9 7h7M9 11h5"/>',
+  tests: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="m8 9 2 2 4-4M8 16h8"/>',
+  account: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  grade: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+  queues: '<path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>',
+  space: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  results: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>',
+  committees: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17.5" cy="9" r="2.5"/><path d="M16 14.3a5 5 0 0 1 6 4.7"/>',
+  regs: '<path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/>',
+  dash: '<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>',
+  schedule: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+  days: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 10h18M8 14h3M13 14h3M8 17h3"/>',
+  reception: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3M21 14v.01M14 21h7v-4"/>',
+  draws: '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.2" fill="currentColor"/><circle cx="16" cy="16" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/>',
+  materials: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 18v-6M9 15l3 3 3-3"/>',
+  screen: '<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>',
+  notices: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+  setup: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  users: '<circle cx="12" cy="7" r="4"/><path d="M5.5 21a6.5 6.5 0 0 1 13 0"/><path d="M12 11v3"/>',
+  audit: '<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/>',
+  inbox: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+  more: '<circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/>',
+  qrcheck: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3M21 21h-4"/>',
+};
+const short = (n) => SHORT[n] || n;
+function tabsOf() {
+  const all = navFor(), role = me ? me.role : 'public';
+  if (all.length <= 5) return { main: all, rest: [] };
+  const keys = TABS[role] || all.slice(0, 4).map((x) => x[0]);
+  return { main: keys.map((k) => all.find((x) => x[0] === k)).filter(Boolean), rest: all.filter((x) => !keys.includes(x[0])) };
+}
+function titleOf(v) { const n = navFor().find((x) => x[0] === v); return n ? n[1] : v === 'inbox' ? 'الإشعارات' : v === 'qrcheck' ? 'تسجيل الحضور' : ''; }
+function renderTabs() {
+  const t = $('#tabs'); if (!t) return;
+  const { main, rest } = tabsOf(), inRest = rest.some((x) => x[0] === view) || view === 'inbox';
+  t.innerHTML = main.map(([k, n]) => `<a href="#${k}" ${k === view ? 'aria-current="page"' : ''}>${ic(ICONS[k] || ICONS.home)}<span>${esc(short(n))}</span></a>`).join('')
+    + (rest.length ? `<button type="button" data-act="tabmore" class="${inRest ? 'on' : ''}" aria-haspopup="dialog">${ic(ICONS.more)}<span>المزيد</span></button>` : '');
+  const at = $('#apptitle'); if (at) at.textContent = titleOf(view);
+}
+function openMore() {
+  const { rest } = tabsOf(), sh = $('#sheet');
+  $('#sheet-in').innerHTML = `<span class="grab" aria-hidden="true"></span>
+    ${me ? `<div class="sheet-me"><span class="av">${esc((me.name || '؟').trim().charAt(0))}</span><div><b>${esc(me.name)}</b><small>${esc(me.roleName)}${me.sectionName && me.role !== 'contestant' ? ' · ' + esc(me.sectionName) : ''}</small></div></div>` : ''}
+    <div class="sheet-grid">${rest.map(([k, n]) => `<a href="#${k}" data-act="more-close" ${k === view ? 'aria-current="page"' : ''}>${ic(ICONS[k] || ICONS.home)}<span>${esc(n)}</span></a>`).join('')}</div>
+    ${me ? '<button class="btn wide out" data-act="logout">تسجيل الخروج</button>' : ''}`;
+  sh.hidden = false; requestAnimationFrame(() => sh.classList.add('on'));
+  const f = sh.querySelector('a, button'); if (f) f.focus({ preventScroll: true });
+}
+function closeMore() { const sh = $('#sheet'); if (!sh || sh.hidden) return; sh.classList.remove('on'); setTimeout(() => { sh.hidden = true; }, 220); }
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMore(); });
+// عنوان الشريط العلوي يظهر بعد تجاوز عنوان الصفحة بالتمرير، كما في التطبيقات
+addEventListener('scroll', () => document.body.classList.toggle('scrolled', scrollY > 70), { passive: true });
 const homeOf = () => navFor()[0][0];
 function go(v) { if (location.hash !== '#' + v) location.hash = v; else route(); }
 function route() {
@@ -67,6 +127,8 @@ function route() {
   stopPoll(); document.body.classList.toggle('screen-mode', view === 'screen');
   if (view === 'screen') { SCR.first = true; SCR.last = 0; fitScreen(); }
   if (view !== 'grade') S.fm = null;
+  closeMore();
+  const vw = $('#view'); if (vw) { vw.classList.remove('enter'); void vw.offsetWidth; vw.classList.add('enter'); } // انتقال ناعم بين الصفحات
   if (view !== 'tests') { S.exam = null; S.testId = null; clearInterval(EX.tick); }
   render(); scrollTo(0, 0);
 }
@@ -81,6 +143,7 @@ function wordmark(c, big) {
 function shell() {
   const br = $('#brand'); if (br && !br.dataset.done && pub) { br.innerHTML = `<span class="emb">${LOGO}</span>${wordmark(pub.competition)}`; br.dataset.done = '1'; }
   $('#nav').innerHTML = navFor().map(([k, n]) => `<a href="#${k}" ${k === view ? 'aria-current="page"' : ''}>${n}</a>`).join('');
+  renderTabs(); document.body.classList.toggle('authed', !!me);
   $('#who').innerHTML = me ? `${me.role !== 'screen' ? `<a class="bell" href="#inbox" aria-label="الإشعارات${S.unread ? ': ' + S.unread + ' غير مقروءة' : ''}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>${S.unread ? `<b>${S.unread > 99 ? '99+' : S.unread}</b>` : ''}</a>` : ''}<span class="chip">${esc(me.name)} · <b>${esc(me.roleName)}</b>${me.sectionName && me.role !== 'contestant' ? ' · ' + esc(me.sectionName) : ''}</span><button class="btn sm ghost" data-act="logout">خروج</button>`
     : `<a class="btn sm gold" href="#login">تسجيل الدخول</a>`;
 }
@@ -182,7 +245,7 @@ const vPassword = (forced) => `<div class="auth card"><h1>${forced ? 'غيّر �
   <div class="field"><label for="p-new2">تأكيد كلمة المرور الجديدة</label><input id="p-new2" type="password" autocomplete="new-password" required></div>
   <div class="acts"><button class="btn pri" type="submit">حفظ</button>${forced ? '<button class="btn" type="button" data-act="logout">خروج</button>' : ''}</div></form></div>`;
 const vAccount = () => `<div class="grid2"><div class="card"><h2>حسابي</h2><dl class="kv"><dt>الاسم</dt><dd>${esc(me.name)}</dd><dt>الدخول</dt><dd class="ltr">${esc(me.login)}</dd><dt>الدور</dt><dd>${esc(me.roleName)}</dd>
-  ${me.role !== 'contestant' ? `<dt>القسم</dt><dd>${esc(me.sectionName || '—')}</dd>` : ''}${me.specialty ? `<dt>التخصص</dt><dd>${esc(me.specialty)}</dd>` : ''}<dt>آخر دخول</dt><dd>${esc(fmt(me.lastLogin) || '—')}</dd></dl></div>${vPassword(false).replace('auth card', 'card')}</div>`;
+  ${me.role !== 'contestant' ? `<dt>القسم</dt><dd>${esc(me.sectionName || '—')}</dd>` : ''}${me.specialty ? `<dt>التخصص</dt><dd>${esc(me.specialty)}</dd>` : ''}<dt>آخر دخول</dt><dd>${esc(fmt(me.lastLogin) || '—')}</dd></dl><button class="btn wide out acct-out" data-act="logout">تسجيل الخروج</button></div>${vPassword(false).replace('auth card', 'card')}</div>`;
 
 // ---------- مساحة المحكم والمنسق ورئيس التحكيم ----------
 async function vSpace() {
@@ -1170,6 +1233,8 @@ document.addEventListener('click', async (e) => {
   e.preventDefault();
   try {
     if (a === 'close') closeModal();
+    else if (a === 'tabmore') openMore();
+    else if (a === 'more-close') closeMore();
     else if (a === 'logout') { await api('/logout', { method: 'POST' }).catch(() => {}); me = null; S.wz = null; go('home'); }
     else if (a === 'copy') { try { await navigator.clipboard.writeText(b.dataset.v); toast('نُسخت'); } catch { toast('انسخها يدويًا'); } }
     else if (a === 'more') { const br = pub.branches.find((x) => x.code === b.dataset.code); modal(br.name + ': الشروط والمتطلبات', `${br.conditions.split('\n').filter(Boolean).map((l) => `<p>${esc(l)}</p>`).join('')}${br.stages ? `<p class="note">المراحل: ${esc(br.stages)}</p>` : ''}<div class="acts"><button class="btn" data-act="close">إغلاق</button></div>`); }

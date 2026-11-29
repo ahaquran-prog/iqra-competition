@@ -38,6 +38,7 @@ const app = fs.readFileSync(path.join(ROOT, 'public/app.js'), 'utf8').replace(/<
 const icon = 'data:image/svg+xml;base64,' + Buffer.from(fs.readFileSync(path.join(ROOT, 'public/icon.svg'))).toString('base64');
 let page = html
   .replace('<link rel="icon" href="/icon.svg" type="image/svg+xml">', `<link rel="icon" href="${icon}" type="image/svg+xml">`)
+  .replace(/<link rel="(manifest|apple-touch-icon)"[^>]*>\n/g, '')
   .replace('<title>اقرأ | منصة المسابقات القرآنية</title>', '<title>اقرأ | منصة المسابقات القرآنية (تجريبية)</title>')
   .replace('<link rel="stylesheet" href="/style.css">', () => `<style>\n${css}\n</style>`)
   .replace('<script src="/app.js"></script>', () => `<script>\n${bundle}\n</script>\n<script>\n${app}\n</script>`);
