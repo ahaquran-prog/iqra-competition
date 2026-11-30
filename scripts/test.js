@@ -308,13 +308,13 @@ function client(base) {
     const RB = require('../lib/rubrics');
     const seg = (o) => ({ segments: [o, {}, {}] });
     let x1 = RB.compute('hifz_quality', { ...seg({ haraka_t: 2, kalima_s: 1, taraddud: 3 }), vocab: 7 }, {}, true);
-    ok('جودة الحفظ: 70 ناقص مجموع الخصومات (2×1 + 1×2.5 + 3×0.5 = 6)', x1.raw === 64 && x1.extra === 7);
-    ok('الخصومات تُجمع من المقاطع الثلاثة وتُخصم مرة واحدة', RB.compute('hifz_quality', { segments: [{ ayat_s: 20 }, { ayat_s: 20 }, { ayat_s: 20 }], vocab: 4 }).raw === 0);
+    ok('جودة الحفظ: كل مقطع من 70 ثم المتوسط: (64 + 70 + 70) ÷ 3 = 68', x1.raw === 68 && x1.extra === 7 && x1.detail.groups.hifz.segments[0].net === 64);
+    ok('تُخصم أخطاء كل مقطع من 70 على حدة، والنتيجة متوسط المقاطع', RB.compute('hifz_quality', { segments: [{ ayat_s: 20 }, { ayat_s: 20 }, { ayat_s: 20 }], vocab: 4 }).raw === 30 && Math.abs(RB.compute('hifz_quality', { segments: [{ haraka_t: 1 }, { kalima_t: 2 }, { ayat_s: 5 }] }).raw - (69 + 67 + 60) / 3) < 1e-6);
     ok('SCR06: المفردات 0 أو 4 أو 7 أو 10، والصفر مقبول', RB.compute('hifz_quality', { segments: [], vocab: 5 }, {}, true).errors.length > 0 && RB.compute('hifz_quality', { segments: [] }, {}, true).errors.length > 0 && RB.compute('hifz_quality', { segments: [], vocab: 0 }, {}, true).errors.length === 0 && RB.compute('hifz_quality', { segments: [], vocab: 0 }, {}, true).extra === 0);
     ok('عدد الأخطاء عدد صحيح غير سالب', RB.compute('hifz_quality', { segments: [{ kalima_t: -1 }], vocab: 4 }).errors.length > 0 && RB.compute('hifz_quality', { segments: [{ kalima_t: 1.5 }], vocab: 4 }).errors.length > 0);
     x1 = RB.compute('hifz_tajweed', { segments: [{ sifat_tark: 2, naqis: 2 }, {}, { waqf: 0 }] });
     ok('التجويد والوقف للحفظ: 30 + 10، ولا ينزل أي قسم عن نصف رصيده', x1.raw === 37 && RB.compute('hifz_tajweed', { segments: [{ qabih: 50 }] }).raw === 35 && RB.compute('hifz_tajweed', { segments: [{ qabih: 50, sifat_tark: 99 }] }).raw === 20);
-    ok('الحد الأدنى: الحفظ صفر', RB.compute('hifz_quality', { segments: [{ ayat_s: 99 }], vocab: 0 }).raw === 0);
+    ok('الحد الأدنى: درجة المقطع لا تنزل عن صفر', Math.abs(RB.compute('hifz_quality', { segments: [{ ayat_s: 99 }], vocab: 0 }).raw - 140 / 3) < 1e-5 && RB.compute('hifz_quality', { segments: [{ ayat_s: 99 }, { ayat_s: 99 }, { ayat_s: 99 }] }).raw === 0);
     { const v = RB.compute('tilawa_voice', { ...Object.fromEntries(RB.RUBRICS.tilawa_voice.criteria.map((c) => [c.k, 5])), deductions: { nashaz: 40 } }, {}, true); ok('الحد الأدنى: الصوت والنغم 30% من الرصيد', v.raw === 30 && v.detail.floored); }
     { const v = RB.compute('hifz_voice', { ...Object.fromEntries(RB.RUBRICS.hifz_voice.criteria.map((c) => [c.k, c.max / 2])), deductions: { nashaz: 30 } }, {}, true); ok('الحد الأدنى: صوت الحفظ 30 من 100', v.raw === 30); }
     { const t = RB.compute('tilawa_tajweed', { rows: { 1: { jali_f: 30 } } }, { track: 'tartil', stage: 'prelim', ayat: [1, 2] }); const t2 = RB.compute('tilawa_tajweed', { rows: { 1: { jali_f: 30 } } }, { track: 'tadweer', stage: 'final', ayat: [1] }); ok('الحد الأدنى: تجويد التلاوة نصف الرصيد (25 من 50، و30 من 60 في نهائي التدوير)', t.raw === 25 && t2.raw === 30); }
@@ -357,7 +357,7 @@ function client(base) {
     const sub = { data: { ...seg({ haraka_t: 2, kalima_s: 1, taraddud: 3 }), vocab: 7 }, submit: true, version: v1 };
     r = await jq1('PUT', '/api/judge/form/' + tk1.ticketId, sub);
     const r2nd = await jq1('PUT', '/api/judge/form/' + tk1.ticketId, sub);
-    ok('SCR02: إرسال النموذج مرتين: تقييم مرسل واحد', r.status === 200 && r.data.evaluation.raw === 64 && r2nd.status === 200 && r2nd.data.evaluation.id === r.data.evaluation.id);
+    ok('SCR02: إرسال النموذج مرتين: تقييم مرسل واحد', r.status === 200 && r.data.evaluation.raw === 68 && r2nd.status === 200 && r2nd.data.evaluation.id === r.data.evaluation.id);
     r = await jq1('PUT', '/api/judge/form/' + tk1.ticketId, { data: { ...seg({}), vocab: 10 }, submit: true });
     ok('لا تعديل بعد الإرسال', r.status === 409);
     r = await jq2('GET', '/api/judge/form/' + tk1.ticketId);
@@ -370,7 +370,7 @@ function client(base) {
     await jvc('PUT', '/api/judge/form/' + tk1.ticketId, { data: { ...full('hifz_voice'), deductions: { nashaz: 1, tawazun: 1 } }, submit: true });
     r = await chiefM('GET', '/api/results');
     grp = r.data.groups.find((g) => g.branch === 'hifz');
-    ok('الاحتساب التلقائي بعد اكتمال الاستمارات: 101.8 من 110', grp.ranked.length === 1 && Math.abs(grp.ranked[0].total - 101.8) < 1e-6 && grp.ranked[0].rank === 1, grp.ranked[0]);
+    ok('الاحتساب التلقائي بعد اكتمال الاستمارات: 68.333 + 18.5 + 9.8 + 8.5 = 105.133 من 110', grp.ranked.length === 1 && Math.abs(grp.ranked[0].total - 105.133333) < 1e-5 && grp.ranked[0].rank === 1, grp.ranked[0]);
     r = await execM('GET', '/api/results');
     ok('SEC01: التنفيذية لا ترى النتائج', r.status === 403);
     r = await execM('GET', '/api/results.csv');
@@ -385,9 +385,9 @@ function client(base) {
     const after = await chiefM('GET', '/api/results');
     ok('إعادة الفتح تحفظ النسخة السابقة وتجعل النتيجة غير مكتملة', r.status === 200 && after.data.groups.find((g) => g.branch === 'hifz').ranked.length === 0);
     r = await chiefM('GET', '/api/results/entry/' + grp.ranked[0].entryId);
-    ok('سجل نسخ التقييم بالسبب والقيمة السابقة', r.data.evaluations.find((e) => e.id === qEval.id).revisions[0].raw === 64);
+    ok('سجل نسخ التقييم بالسبب والقيمة السابقة', r.data.evaluations.find((e) => e.id === qEval.id).revisions[0].raw === 68);
     r = await jq1('PUT', '/api/judge/form/' + tk1.ticketId, { data: { ...seg({ haraka_t: 1 }), vocab: 7 }, submit: true });
-    ok('المحكم يعيد الإرسال بعد إعادة الفتح', r.status === 200 && r.data.evaluation.raw === 69);
+    ok('المحكم يعيد الإرسال بعد إعادة الفتح', r.status === 200 && Math.abs(r.data.evaluation.raw - 209 / 3) < 1e-5);
     const c5 = client(base); await c5('POST', '/api/signup', { nationalId: '2000000005', fullName: 'سامي جواد علي الموسوي', phone: '0500000555', password: 'Pass-2026' });
     const reg5 = (await c5('POST', '/api/my/registration', { birthYear: 2014, gender: 'M', entries: [{ branch: 'tilawa', track: 'tadweer' }] })).data.registration;
     await ci('c1', [0]); await execM('POST', '/api/checkin', { registrationId: reg5.id, items: [{ entryId: reg5.entries[0].id }] });
@@ -944,7 +944,7 @@ function client(base) {
           ok('الخادم يرفض إرسال استمارة الحفظ دون أجوبة المفردات', (await jq1('PUT', '/api/judge/form/' + tid, { data: { segments: [{}, {}, {}], vocab: 10 }, submit: true })).status === 400);
           ok('لا يُرسل التقييم قبل رصد جواب كل المفردات', RBx.compute('hifz_quality', { segments: [{ vocab_ok: true }, { vocab_ok: true }, {}] }, { segments: 3 }, true).errors.some((e) => e.includes('جواب المفردة')));
           const sv = await jq1('PUT', '/api/judge/form/' + tid, { data: { segments: [{ haraka_t: 1, vocab_ok: true }, { vocab_ok: false }, { kalima_t: 2, vocab_ok: true }] } });
-          ok('المحكم يرصد تقييم كل مقطع وجواب مفردته، وتُحسب المفردات 7', sv.status === 200 && sv.data.evaluation.raw === 66 && sv.data.evaluation.extra === 7, sv.data); }
+          ok('المحكم يرصد تقييم كل مقطع وجواب مفردته، وتُحسب المفردات 7', sv.status === 200 && Math.abs(sv.data.evaluation.raw - 206 / 3) < 1e-5 && sv.data.evaluation.extra === 7, sv.data); }
         ok('المتسابق لا يرى نموذجه', !JSON.stringify((await ppl.c1.c('GET', '/api/my/queue')).data).includes('modelNo'));
         ok('إلغاء الاختيار لرئيس التحكيم بسبب مكتوب', (await coordM('POST', `/api/tickets/${tid}/hifz-reset`, { reason: 'خطأ' })).status === 403 && (await chiefM('POST', `/api/tickets/${tid}/hifz-reset`, { reason: 'خطأ في التشغيل' })).status === 200);
         r = await coordM('POST', `/api/tickets/${tid}/hifz-draw`);
@@ -956,7 +956,7 @@ function client(base) {
         db.prepare("UPDATE tickets SET status='called', called_at=?, committee_id=(SELECT id FROM committees WHERE comp_id=? AND section='M' AND stage='prelim' AND name='الحفظ: 5 + 10 + القرآن الكريم') WHERE id=?").run(Date.now(), cmp.id, tj);
         ok('خمسة أجزاء: النموذج أربعة مقاطع', (await admin('POST', `/api/tickets/${tj}/hifz-draw`)).data.parts === 4);
         const trow = db.prepare('SELECT t.*, e.branch, e.track FROM tickets t JOIN entries e ON e.id=t.entry_id WHERE t.id=?').get(tj);
-        ok('الاستمارة والحساب بأربعة مقاطع', H.segmentsFor(trow) === 4 && RBx.compute('hifz_quality', { segments: [{}, {}, {}, { haraka_t: 2 }] }, { segments: 4 }).raw === 68 && RBx.compute('hifz_quality', { segments: [{}, {}, {}, { haraka_t: 2 }] }, {}).raw === 70);
+        ok('الاستمارة والحساب بأربعة مقاطع', H.segmentsFor(trow) === 4 && RBx.compute('hifz_quality', { segments: [{}, {}, {}, { haraka_t: 2 }] }, { segments: 4 }).raw === 69.5 && RBx.compute('hifz_quality', { segments: [{}, {}, {}, { haraka_t: 2 }] }, {}).raw === 70);
         // تنزيل النماذج ورفعها يعيدها كما هي، ويبقى النموذج المختار عند صاحبه
         const xl = await admin('GET', '/api/admin/hifz.xlsx');
         const xrows = require('../lib/xlsx').read(xl.data);
