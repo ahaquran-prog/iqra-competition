@@ -559,3 +559,18 @@ dialog.wide{max-width:min(980px,96vw);width:96vw}
 .seg2 .btn.badb.on{background:var(--bad);color:#fff;border-color:var(--bad)}
 .hz-score .grid-form th,.hz-score .grid-form td{padding:6px 4px}
 .hz-score .ctr{gap:2px}.hz-score .cbtn{width:30px;height:34px;min-height:34px}.hz-score .cin{width:34px;height:34px}
+/* تحديد مواضع الخلل على كلمات المقطع */
+.hz-text .hw{cursor:pointer;border-radius:6px;transition:background .12s}
+.hz-text .hw:hover,.hz-text .hw:focus-visible{background:#efe6f6;outline:none}
+.hz-text .voc{background:#f6e2a8;border-radius:6px;padding:0 3px;box-shadow:0 0 0 1px #d9b45e inset}
+.hz-text .err{color:var(--bad);text-decoration:underline wavy var(--bad);text-underline-offset:9px;text-decoration-thickness:1.5px}
+.hz-text .err sup{font:700 12px "IBM Plex Sans Arabic",sans-serif;color:#fff;background:var(--bad);border-radius:9px;padding:0 5px;margin-inline-start:2px;vertical-align:super}
+.hz-ph small{flex-basis:100%;color:var(--sand);opacity:.75;font-size:13px}
+.hz-marks{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
+.hz-marks .lab{font-size:13px;color:var(--copper);font-weight:700;margin-inline-end:4px}
+.hz-marks .chip{display:inline-flex;align-items:center;gap:4px;padding:3px 6px 3px 10px;border-radius:999px;background:#fdeeee;border:1px solid #efc4be;font-size:13px}
+.hz-marks .chip .quran{font-size:17px;line-height:1.4}
+.hz-marks .x{border:0;background:none;color:var(--bad);font-size:18px;line-height:1;cursor:pointer;padding:0 4px}
+.hz-pw{font-size:34px;text-align:center;margin:0 0 6px}
+.hz-kind{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.hz-kind>span{font-weight:700}
