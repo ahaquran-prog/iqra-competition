@@ -884,7 +884,12 @@ function gradeForm() {
     const heads = []; for (const it of items) { const last = heads[heads.length - 1]; if (last && last.n === it.n) last.span++; else heads.push({ n: it.n, span: 1, col: it.col }); }
     const thead = (lab) => `<thead><tr><th rowspan="2">${esc(lab)}</th>${heads.map((h) => `<th colspan="${h.span}">${esc(h.n)}</th>`).join('')}</tr>
       <tr>${items.map((it) => `<th>${esc(it.col || '—')}<small>−${it.d}</small></th>`).join('')}</tr></thead>`;
-    const row = (i) => `<tr><th>${i + 1}</th>${items.map((it) => `<td>${ctr(`s.${i}.${it.k}`, (d.segments[i] || {})[it.k], lock)}</td>`).join('')}</tr>`;
+    // كل خانة: العدد، وتحته الخصم بالدرجات، وكم منه محدد على كلمات المقطع
+    const row = (i) => `<tr><th>${i + 1}</th>${items.map((it) => {
+      const sg = d.segments[i] || {}, n = Math.max(0, parseInt(sg[it.k], 10) || 0), mk = (sg.marks || []).filter((m) => m.k === it.k).length;
+      const fl = f.flash && f.flash.i === i && f.flash.k === it.k;
+      return `<td class="${n ? 'has' : ''}${fl ? ' flash' : ''}">${ctr(`s.${i}.${it.k}`, sg[it.k], lock)}${n ? `<span class="dd">−${n2(n * it.d)}</span>` : ''}${mk ? `<span class="fromtext" title="محدد على كلمات المقطع">${mk} من النص</span>` : ''}</td>`;
+    }).join('')}</tr>`;
     const segDed = (i) => items.reduce((a, it) => a + Math.max(0, parseInt((d.segments[i] || {})[it.k], 10) || 0) * it.d, 0);
     const hz = f.hifz && f.hifz.drawn ? f.hifz.parts : null, PS = hz && R.extra && R.extra.perSegment;
     // الحفظ: يُرصد كل مقطع تحته مباشرة، بعد سماعه
@@ -892,7 +897,7 @@ function gradeForm() {
     const wordOf = (p, m) => { for (const bl of p.blocks) if (bl.surah === m.s) { const a = bl.ayat.find((x) => x.n === m.a); if (a) return a.words[m.w] || ''; } return ''; };
     const marksList = (p, i) => { const ms = (d.segments[i] || {}).marks || []; return ms.length ? `<div class="hz-marks"><span class="lab">مواضع الخلل (${ms.length})</span>${ms.map((m, j) => `<span class="chip"><b class="quran">${esc(wordOf(p, m))}</b> <small>آية ${m.a}</small> · ${esc(itemLabel(m.k))}${lock ? '' : ` <button type="button" class="x" data-act="hz-unmark" data-i="${i}" data-j="${j}" aria-label="إزالة الموضع">×</button>`}</span>`).join('')}</div>` : ''; };
     body = hz ? `<div class="hz ${f.big ? 'big' : ''}">${hz.map((p, i) => `<section class="hz-part">${hifzPart(p, { i, marks: (d.segments[i] || {}).marks, click: !lock, label: itemLabel })}
-        <div class="hz-score"><div class="hz-st"><b>تقييم المقطع ${p.n}</b><span>خصم المقطع: <b>${n2(segDed(i))}</b></span></div>
+        <div class="hz-score"><div class="hz-st"><b>تقييم المقطع ${p.n}</b><span class="hz-sd ${segDed(i) ? 'on' : ''}">خصم المقطع <b>${segDed(i) ? '−' : ''}${n2(segDed(i))}</b></span></div>
         <div class="scroll"><table class="grid-form">${thead('المقطع')}<tbody>${row(i)}</tbody></table></div>${marksList(p, i)}
         ${PS ? `<div class="hz-vocab"><span>جواب المفردة «<b class="quran">${esc(p.word)}</b>»</span><div class="seg2" role="radiogroup" aria-label="جواب المفردة ${p.n}">${[[true, 'صحيحة'], [false, 'خاطئة']].map(([v, l]) => `<button type="button" class="btn sm ${(d.segments[i] || {})[PS.k] === v ? (v ? 'okb on' : 'badb on') : ''}" data-act="fm-vocab" data-i="${i}" data-v="${v}" role="radio" aria-checked="${(d.segments[i] || {})[PS.k] === v}" ${lock ? 'disabled' : ''}>${l}</button>`).join('')}</div></div>` : ''}</div></section>`).join('')}${HZ_SRC}</div>`
       : `<div class="scroll"><table class="grid-form">${thead(R.segLabel || 'المقطع')}<tbody>
@@ -1425,8 +1430,11 @@ document.addEventListener('click', async (e) => {
     else if (a === 'hz-w') hzPick(+b.dataset.i, +b.dataset.s, +b.dataset.a, +b.dataset.wi);
     else if (a === 'hz-mark' || a === 'hz-unmark') {
       const i = +b.dataset.i, sg = S.fm.data.segments[i] = S.fm.data.segments[i] || {}, ms = sg.marks = sg.marks || [];
-      if (a === 'hz-mark') { const m = JSON.parse(b.dataset.m); ms.push(m); sg[m.k] = (parseInt(sg[m.k], 10) || 0) + 1; }
-      else { const [m] = ms.splice(+b.dataset.j, 1); if (m) sg[m.k] = Math.max(0, (parseInt(sg[m.k], 10) || 0) - 1); }
+      let m;
+      if (a === 'hz-mark') { m = JSON.parse(b.dataset.m); ms.push(m); sg[m.k] = (parseInt(sg[m.k], 10) || 0) + 1; }
+      else { [m] = ms.splice(+b.dataset.j, 1); if (m) sg[m.k] = Math.max(0, (parseInt(sg[m.k], 10) || 0) - 1); }
+      S.fm.flash = m ? { i, k: m.k } : null; clearTimeout(S.fm.flashT); S.fm.flashT = setTimeout(() => { if (S.fm) { S.fm.flash = null; $$('td.flash').forEach((x) => x.classList.remove('flash')); } }, 1600);
+      if (a === 'hz-mark' && m) { const it = S.fm.rubric.groups.flatMap((g) => g.items).find((x) => x.k === m.k); toast(`سُجّل: ${it.n}${it.col ? ' — ' + it.col : ''} (−${it.d}) في المقطع ${i + 1}`); }
       if (!ms.length) delete sg.marks;
       S.fm.dirty = true; if ($('#dlg').open) closeModal(); fmPaint();
     }
