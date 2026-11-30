@@ -339,7 +339,18 @@ function client(base) {
     const jq1 = await mkJ('jq1', 'محكم جودة الحفظ الأول'), jq2 = await mkJ('jq2', 'محكم جودة الحفظ الثاني'), jtj = await mkJ('jtj', 'محكم التجويد الأول'), jvc = await mkJ('jvc', 'محكم الصوت والنغم');
     const jt1 = await mkJ('jt1', 'محكم التجويد الأول'), jt2 = await mkJ('jt2', 'محكم التجويد الثاني'), jtv = await mkJ('jtv', 'محكم الصوت والنغم');
     const users = (await admin('GET', '/api/users?role=judge')).data.users, uidOf = (l) => users.find((u) => u.login === l).id;
+    r = await execM('POST', `/api/committees/${hifzY.id}/members`, { userId: uidOf('jq1'), kind: 'judge' });
+    ok('لكل مقعد تحكيم محكم واحد في اللجنة', r.status === 409 && r.data.error.includes('مشغول'));
+    await execM('DELETE', `/api/committees/${hifzY.id}/members/${judgeId}`);
     for (const l of ['jq1', 'jq2', 'jtj', 'jvc']) await execM('POST', `/api/committees/${hifzY.id}/members`, { userId: uidOf(l), kind: 'judge' });
+    { const hc = (await execM('GET', '/api/committees')).data.committees.find((x) => x.id === hifzY.id);
+      ok('لجنة الحفظ: أربعة مقاعد تحكيم مكتملة (جودة الحفظ الأول والثاني، التجويد، الصوت)', hc.seats.length === 4 && hc.seats.every((x) => x.judges.length === 1), hc.seats);
+      ok('رفض مقعد لا يقابل استمارة في اللجنة', (await execM('POST', `/api/committees/${hifzY.id}/members`, { userId: judgeId, kind: 'judge', specialty: 'محكم الوقف والابتداء' })).status === 400); }
+    { const sk = (await execM('GET', '/api/committees')).data.committees.find((x) => x.name === 'الحفظ: الشباب والكبار' && x.section === 'M');
+      r = await execM('POST', `/api/committees/${sk.id}/members`, { userId: uidOf('jt2'), kind: 'judge', specialty: 'محكم التجويد الأول' });
+      const wk = (await jt2('GET', '/api/judge/work')).data.committees.find((k) => k.id === sk.id);
+      ok('المحكم يأخذ في كل لجنة مقعدًا قد يختلف عن تخصص حسابه، واستمارته بحسب مقعده', r.status === 200 && wk && wk.rubric === 'hifz_tajweed' && wk.seat === 'محكم التجويد الأول');
+      await execM('DELETE', `/api/committees/${sk.id}/members/${uidOf('jt2')}`); }
     const tad = (await execM('GET', '/api/committees')).data.committees.find((x) => x.name === 'التدوير: جميع الفئات');
     for (const l of ['jt1', 'jt2', 'jtv']) await execM('POST', `/api/committees/${tad.id}/members`, { userId: uidOf(l), kind: 'judge' });
     let w = await jq1('GET', '/api/judge/work');

@@ -584,3 +584,11 @@ dialog.wide{max-width:min(980px,96vw);width:96vw}
 .hz-sd{font-size:15px}.hz-sd b{font-size:18px}.hz-sd.on b{color:var(--bad)}
 @media(prefers-reduced-motion:reduce){.hz-score td.flash{animation:none;background:#f6d77e}}
 .hz-sd b.ok,.hz-sd.on b.ok{color:var(--ok)}
+/* مقاعد التحكيم في بطاقة اللجنة */
+.seats{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
+.seats-h{display:flex;align-items:center;justify-content:space-between;margin:8px 0 4px}
+.seat{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px}
+.seat .sp{font-size:13.5px;color:var(--copper);font-weight:700;min-width:120px}
+.seat .who{display:flex;align-items:center;gap:6px}
+.seat.empty .sp{color:var(--mute)}
+.seat .pickj{display:flex;gap:6px;flex:1;justify-content:flex-end}.seat .pickj select{max-width:220px;min-height:36px;font-size:14px}

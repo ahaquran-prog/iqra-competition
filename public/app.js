@@ -566,7 +566,7 @@ function userForm(u) {
   <div class="field"><label for="u-name">الاسم <span class="req">*</span></label><input id="u-name" value="${esc(u ? u.name : '')}" required></div></div>
   <div class="row2"><div class="field"><label for="u-r">الدور <span class="req">*</span></label><select id="u-r" required>${opts(roles, u ? u.role : '', 'اختر الدور…')}</select></div>
   <div class="field"><label for="u-section">القسم <span class="req">*</span></label><select id="u-section">${opts(Object.entries(meta.sections), u ? u.section : '', 'القسمان (للإدارة العليا فقط)')}</select></div></div>
-  <div class="field" id="u-spec-f"><label for="u-spec">التخصص (للمحكم)</label><select id="u-spec">${opts(meta.specialties.map((s) => [s, s]), u ? u.specialty : '', 'اختر التخصص…')}</select></div>
+  <div class="field" id="u-spec-f"><label for="u-spec">التخصص المعتاد (للمحكم، اختياري)</label><select id="u-spec">${opts(meta.specialties.map((s) => [s, s]), u ? u.specialty : '', 'اختر التخصص…')}</select></div>
   <div class="row2"><div class="field"><label for="u-phone">الهاتف</label><input id="u-phone" class="ltr" value="${esc(u ? u.phone : '')}"></div><div class="field"><label for="u-email">البريد</label><input id="u-email" class="ltr" type="email" value="${esc(u ? u.email : '')}"></div></div>
   <p class="note">الإدارة التنفيذية ورئيس التحكيم والمحكمون يرون قسمهم فقط. الإدارة العليا ترى القسمين.</p>
   <div class="acts"><button class="btn pri" type="submit">${u ? 'حفظ' : 'إنشاء الحساب'}</button><button class="btn" type="button" data-act="close">إلغاء</button></div></form>`);
@@ -687,14 +687,28 @@ async function vCommittees() {
     return `<article class="card"><div class="qh"><div><h3>${esc(c.name)} ${c.active ? '' : '<span class="tag bad">موقوفة</span>'}</h3><span class="note">${esc(c.hall || 'بدون قاعة')} · ${esc(c.stageName)}${me.role === 'top' ? ' · ' + esc(c.sectionName) : ''}</span></div>
       ${c.canAdmin ? `<div class="acts"><button class="btn sm" data-act="cm-edit" data-id="${c.id}">تعديل</button></div>` : ''}</div>
       <p class="note">${esc(c.branchName)}${c.trackNames.length ? ' · ' + c.trackNames.map(esc).join('، ') : ' · كل المسارات'} · ${c.categoryNames.length ? c.categoryNames.map(esc).join('، ') : 'كل الفئات'}</p>
-      <ul class="members">${c.members.map((m) => `<li><span>${esc(m.name)} <small class="note">${m.kind === 'judge' ? esc(m.specialty || 'محكم') : 'منسق النداء'}</small></span>${c.canAdmin ? `<button class="btn link" data-act="cm-unassign" data-id="${c.id}" data-u="${m.userId}" aria-label="إلغاء تكليف ${esc(m.name)}">إلغاء</button>` : ''}</li>`).join('') || '<li class="note">لا تكليفات بعد</li>'}</ul>
-      ${c.canAdmin && pool.length ? `<div class="acts"><select id="cm-u-${c.id}" aria-label="المستخدم">${opts(pool.map((u) => [u.id, u.name + ' — ' + (u.specialty || u.roleName)]), '', 'تكليف مستخدم…')}</select><select id="cm-k-${c.id}" aria-label="نوع التكليف">${opts([['judge', 'محكم'], ['coordinator', 'منسق النداء']], 'judge')}</select><button class="btn sm pri" data-act="cm-assign" data-id="${c.id}">تكليف</button></div>` : ''}</article>`;
+      ${seatsHtml(c, staff)}</article>`;
   };
   return `<div class="head"><div><h1>لجان التحكيم</h1><p>لكل مسار في كل فئة لجنة واحدة فقط في القسم، ويُسجَّل الحاضر فيها تلقائيًا. يمكن أن تختص لجنة بأكثر من مسار أو فئة. تظهر قاعتها على شاشة الانتظار.</p></div>
     <div class="acts">${me.role === 'top' ? [['', 'القسمان'], ['M', 'الرجال'], ['F', 'النساء']].map(([k, n]) => `<button class="btn sm ${q.section === k ? 'pri' : ''}" data-act="cmsec" data-s="${k}">${n}</button>`).join('') : ''}${admin ? '<button class="btn pri" data-act="cm-new">إضافة لجنة</button>' : ''}</div></div>
   ${stageBar()}${covBanner}
   ${admin && !staff.some((u) => u.role === 'judge') ? '<div class="banner info">لا توجد حسابات محكمين في القسم بعد. تنشئها الإدارة العليا من «الحسابات».</div>' : ''}
   <div class="qgrid">${committees.map(card).join('')}</div>`;
+}
+// مقاعد التحكيم في اللجنة: لكل تخصص محكم، ومنسق النداء
+function seatsHtml(c, staff) {
+  const inC = new Set(c.members.map((m) => m.userId)), judges = staff.filter((u) => u.section === c.section && u.role === 'judge' && !inC.has(u.id));
+  const filled = c.seats.filter((x) => x.judges.length).length, coords = c.members.filter((m) => m.kind === 'coordinator');
+  const stray = c.members.filter((m) => m.kind === 'judge' && !c.seats.some((x) => x.specialty === m.specialty));
+  const cpool = staff.filter((u) => u.section === c.section && ['coordinator', 'judge', 'exec'].includes(u.role) && !inC.has(u.id));
+  return `<div class="seats"><div class="seats-h"><b>المحكمون</b><span class="tag ${filled === c.seats.length ? 'ok' : 'warn'}">${filled} من ${c.seats.length}</span></div>
+    <ul class="members">${c.seats.map((x) => `<li class="seat ${x.judges.length ? '' : 'empty'}"><span class="sp">${esc(x.specialty.replace(/^محكم /, ''))}</span>
+      ${x.judges.length ? x.judges.map((j) => `<span class="who"><b>${esc(j.name)}</b>${c.canAdmin ? `<button class="btn link" data-act="cm-unassign" data-id="${c.id}" data-u="${j.userId}" aria-label="إلغاء تكليف ${esc(j.name)}">إلغاء</button>` : ''}</span>`).join('')
+        : c.canAdmin ? (judges.length ? `<span class="pickj"><select id="cm-s-${c.id}-${esc(x.specialty)}" aria-label="محكم ${esc(x.specialty)}">${opts([...judges].sort((a, b) => (b.specialty === x.specialty) - (a.specialty === x.specialty)).map((u) => [u.id, u.name + (u.specialty === x.specialty ? ' ✓' : u.specialty ? ` (${u.specialty.replace(/^محكم /, '')})` : '')]), '', 'اختر محكمًا…')}</select><button class="btn sm pri" data-act="cm-seat" data-id="${c.id}" data-sp="${esc(x.specialty)}">تكليف</button></span>` : '<span class="note">لا محكمون متاحون في القسم</span>') : '<span class="note">شاغر</span>'}</li>`).join('')}
+    ${stray.map((m) => `<li class="seat"><span class="sp">${esc(m.specialty || 'بلا تخصص')}</span><span class="who"><b>${esc(m.name)}</b> <span class="tag warn">تخصص لا يقابل استمارة في هذه اللجنة</span>${c.canAdmin ? `<button class="btn link" data-act="cm-unassign" data-id="${c.id}" data-u="${m.userId}">إلغاء</button>` : ''}</span></li>`).join('')}</ul>
+    <div class="seats-h"><b>منسق النداء</b></div>
+    <ul class="members">${coords.map((m) => `<li><span><b>${esc(m.name)}</b></span>${c.canAdmin ? `<button class="btn link" data-act="cm-unassign" data-id="${c.id}" data-u="${m.userId}" aria-label="إلغاء تكليف ${esc(m.name)}">إلغاء</button>` : ''}</li>`).join('') || '<li class="note">لا يوجد</li>'}</ul>
+    ${c.canAdmin && cpool.length ? `<div class="acts"><select id="cm-c-${c.id}" aria-label="منسق النداء">${opts(cpool.map((u) => [u.id, u.name + ' — ' + u.roleName]), '', 'إضافة منسق…')}</select><button class="btn sm" data-act="cm-coord" data-id="${c.id}">تكليف</button></div>` : ''}</div>`;
 }
 function committeeForm(c) {
   const branches = pub.branches.filter((b) => b.registrable && pub.curricula.some((x) => x.branch === b.code));
@@ -1486,6 +1500,8 @@ document.addEventListener('click', async (e) => {
     else if (a === 'cmsec') { S.cm.section = b.dataset.s; render(); }
     else if (a === 'cm-new') committeeForm(null);
     else if (a === 'cm-edit') committeeForm(S.committees.find((c) => c.id === +id));
+    else if (a === 'cm-seat') { const u = $(`#cm-s-${id}-${CSS.escape(b.dataset.sp)}`).value; if (!u) return toast('اختر المحكم'); await api(`/committees/${id}/members`, { method: 'POST', body: { userId: u, kind: 'judge', specialty: b.dataset.sp } }); toast('تم تكليف المحكم'); render(); }
+    else if (a === 'cm-coord') { const u = val('cm-c-' + id); if (!u) return toast('اختر المنسق'); await api(`/committees/${id}/members`, { method: 'POST', body: { userId: u, kind: 'coordinator' } }); toast('تم تكليف المنسق'); render(); }
     else if (a === 'cm-assign') { const u = val('cm-u-' + id); if (!u) return toast('اختر المستخدم'); await api(`/committees/${id}/members`, { method: 'POST', body: { userId: u, kind: val('cm-k-' + id) } }); toast('تم التكليف'); render(); }
     else if (a === 'cm-unassign') { await api(`/committees/${id}/members/${b.dataset.u}`, { method: 'DELETE' }); toast('أُلغي التكليف'); render(); }
     else if (a === 'cm-del') { await api('/committees/' + id, { method: 'DELETE' }); closeModal(); toast('حُذفت اللجنة'); render(); }

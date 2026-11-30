@@ -505,7 +505,7 @@ function staffFields(b, partial) {
 function checkStaff(f) {
   if (f.role === 'top') { f.section = ''; } else if (!f.section) throw new Bad('حدد القسم الذي يعمل فيه الحساب (رجال أو نساء)');
   if (f.role !== 'judge') f.specialty = '';
-  else if (!f.specialty) throw new Bad('حدد تخصص المحكم');
+  // التخصص في الحساب اختياري: هو المقعد المقترح، والمقعد الفعلي يُحدَّد عند التكليف في كل لجنة
 }
 app.get('/api/users', need(isTop), wrap((req) => {
   const role = ROLES[req.query.role] ? req.query.role : '';
