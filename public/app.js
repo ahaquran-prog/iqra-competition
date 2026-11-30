@@ -795,11 +795,14 @@ function showCtl() {
 const n2 = (x) => (x == null ? '—' : (Math.round(x * 100) / 100).toLocaleString('en-US', { maximumFractionDigits: 2 }));
 const EV = { none: ['', 'لم يبدأ'], draft: ['warn', 'مسودة'], submitted: ['ok', 'أُرسل'] };
 // مقاطع نموذج الحفظ بالرسم العثماني، والمفردة معلَّمة في آيتها مع معناها
-function hifzPanel(parts, big) {
-  return `<div class="hz ${big ? 'big' : ''}">${parts.map((p) => `<section class="hz-part"><div class="hz-ph"><b>المقطع ${p.n}</b><span>${esc(p.label)}</span></div>
+function hifzPart(p) {
+  return `<div class="hz-ph"><b>المقطع ${p.n}</b><span>${esc(p.label)}</span></div>
     <div class="quran hz-text">${p.blocks.map((bl) => `${bl.bismillah ? `<span class="hz-bsm">${esc(bl.bismillah)}</span>` : ''}${p.blocks.length > 1 ? `<span class="hz-sn">سورة ${esc(bl.name)}</span>` : ''}${bl.ayat.map((a) => `${a.words.map((w, i) => (a.mark.includes(i) ? `<mark>${esc(w)}</mark>` : esc(w))).join(' ')} <span class="ayn">﴿${a.n}﴾</span>`).join(' ')}`).join(' ')}</div>
-    <div class="hz-word"><span class="lab">معنى المفردة</span><b class="quran">${esc(p.word)}</b><span>${esc(p.meaning)}</span><small class="note">${esc(p.wordRef)}${p.bookPage ? ` · كلمات القرآن لمخلوف ص ${p.bookPage}` : ''}</small></div></section>`).join('')}
-  <p class="note">النص بالرسم العثماني من مشروع تنزيل (tanzil.net). المعاني من «كلمات القرآن: تفسير وبيان» لحسنين مخلوف.</p></div>`;
+    <div class="hz-word"><span class="lab">معنى المفردة</span><b class="quran">${esc(p.word)}</b><span>${esc(p.meaning)}</span><small class="note">${esc(p.wordRef)}${p.bookPage ? ` · كلمات القرآن لمخلوف ص ${p.bookPage}` : ''}</small></div>`;
+}
+const HZ_SRC = '<p class="note">النص بالرسم العثماني من مشروع تنزيل (tanzil.net). المعاني من «كلمات القرآن: تفسير وبيان» لحسنين مخلوف.</p>';
+function hifzPanel(parts, big) {
+  return `<div class="hz ${big ? 'big' : ''}">${parts.map((p) => `<section class="hz-part">${hifzPart(p)}</section>`).join('')}${HZ_SRC}</div>`;
 }
 async function vHifz() {
   const d = await api('/admin/hifz');
@@ -830,7 +833,7 @@ async function vGrade() {
 async function openForm(ticketId) {
   const d = await api('/judge/form/' + ticketId);
   const data = d.evaluation ? JSON.parse(JSON.stringify(d.evaluation.data)) : {};
-  if (d.rubric.kind === 'segments' && !Array.isArray(data.segments)) data.segments = [{}, {}, {}];
+  if (d.rubric.kind === 'segments' && !Array.isArray(data.segments)) data.segments = [...Array(d.rubric.segments || 3)].map(() => ({}));
   if (d.rubric.kind === 'criteria') data.deductions = data.deductions || {};
   if (d.rubric.kind === 'matrix') data.rows = data.rows || {};
   S.fm = { ticketId, ...d, data, version: d.evaluation ? d.evaluation.version : null, locked: d.evaluation && d.evaluation.status === 'submitted', dirty: false, big: false };
@@ -841,7 +844,10 @@ function fmCalc() {
   const f = S.fm, R = f.rubric, d = f.data, num = (v) => Math.max(0, parseInt(v, 10) || 0);
   if (R.kind === 'segments') {
     let raw = 0; const g = R.groups.map((gr) => { let ded = 0; for (let i = 0; i < R.segments; i++) for (const it of gr.items) ded += num((d.segments[i] || {})[it.k]) * it.d; const min = (gr.floor || 0) * gr.base, net = Math.max(min, gr.base - ded); raw += net; return { n: gr.n || '', base: gr.base, ded, net, min, floored: gr.base - ded < min }; });
-    return { raw, base: R.base, groups: g };
+    const PS = f.hifz && f.hifz.drawn && R.extra && R.extra.perSegment; let vocab = null, vocabAnswered = 0;
+    if (PS) { const segs = d.segments.slice(0, R.segments); vocabAnswered = segs.filter((x) => x && typeof x[PS.k] === 'boolean').length;
+      if (vocabAnswered === R.segments) { const ok = segs.filter((x) => x[PS.k] === true).length, sc = PS.scale[R.segments]; vocab = { correct: ok, of: R.segments, score: sc ? sc[ok] : Math.round((ok / R.segments) * R.extra.max * 2) / 2 }; } }
+    return { raw, base: R.base, groups: g, vocab, vocabAnswered };
   }
   if (R.kind === 'criteria') { let sum = 0, miss = 0; for (const c of R.criteria) { if (d[c.k] == null || d[c.k] === '') miss++; else sum += +d[c.k]; } const ded = R.deductions.reduce((a, x) => a + num(d.deductions[x.k]), 0); const min = (R.floor || 0) * R.base; return { raw: Math.max(min, sum - ded), base: R.base, sum, ded, miss, min, floored: !miss && sum - ded < min }; }
   const base = ((R.baseByStage || {})[f.stage] || R.base)[f.track]; let ded = 0;
@@ -856,11 +862,20 @@ function gradeForm() {
   if (R.kind === 'segments') {
     const items = R.groups.flatMap((g) => g.items.map((it) => ({ ...it, g: g.n })));
     const heads = []; for (const it of items) { const last = heads[heads.length - 1]; if (last && last.n === it.n) last.span++; else heads.push({ n: it.n, span: 1, col: it.col }); }
-    body = `<div class="scroll"><table class="grid-form"><thead><tr><th rowspan="2">${esc(R.segLabel || 'المقطع')}</th>${heads.map((h) => `<th colspan="${h.span}">${esc(h.n)}</th>`).join('')}</tr>
-      <tr>${items.map((it) => `<th>${esc(it.col || '—')}<small>−${it.d}</small></th>`).join('')}</tr></thead><tbody>
-      ${[...Array(R.segments).keys()].map((i) => `<tr><th>${i + 1}</th>${items.map((it) => `<td>${ctr(`s.${i}.${it.k}`, (d.segments[i] || {})[it.k], lock)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
-    <div class="calc">${k.groups.map((g) => `<span>${g.n ? esc(g.n) + ': ' : ''}الخصم ${n2(g.ded)} · الصافي <b>${n2(g.net)}</b> من ${g.base}${g.min ? ` · الحد الأدنى ${n2(g.min)}${g.floored ? ' (طُبِّق)' : ''}` : ''}</span>`).join('')}</div>
-    ${R.extra ? `<div class="field"><span class="lab">${esc(R.extra.n)} <span class="req">*</span></span><div class="acts" role="radiogroup">${R.extra.options.map((o) => `<label class="check opt"><input type="radio" name="fx" data-fx="${R.extra.k}" value="${o}" ${d[R.extra.k] != null && d[R.extra.k] !== '' && +d[R.extra.k] === o ? 'checked' : ''} ${lock ? 'disabled' : ''}>${o}</label>`).join('')}</div><small>تُضاف فوق المجموع.</small></div>` : ''}`;
+    const thead = (lab) => `<thead><tr><th rowspan="2">${esc(lab)}</th>${heads.map((h) => `<th colspan="${h.span}">${esc(h.n)}</th>`).join('')}</tr>
+      <tr>${items.map((it) => `<th>${esc(it.col || '—')}<small>−${it.d}</small></th>`).join('')}</tr></thead>`;
+    const row = (i) => `<tr><th>${i + 1}</th>${items.map((it) => `<td>${ctr(`s.${i}.${it.k}`, (d.segments[i] || {})[it.k], lock)}</td>`).join('')}</tr>`;
+    const segDed = (i) => items.reduce((a, it) => a + Math.max(0, parseInt((d.segments[i] || {})[it.k], 10) || 0) * it.d, 0);
+    const hz = f.hifz && f.hifz.drawn ? f.hifz.parts : null, PS = hz && R.extra && R.extra.perSegment;
+    // الحفظ: يُرصد كل مقطع تحته مباشرة، بعد سماعه
+    body = hz ? `<div class="hz ${f.big ? 'big' : ''}">${hz.map((p, i) => `<section class="hz-part">${hifzPart(p)}
+        <div class="hz-score"><div class="hz-st"><b>تقييم المقطع ${p.n}</b><span>خصم المقطع: <b>${n2(segDed(i))}</b></span></div>
+        <div class="scroll"><table class="grid-form">${thead('المقطع')}<tbody>${row(i)}</tbody></table></div>
+        ${PS ? `<div class="hz-vocab"><span>جواب المفردة «<b class="quran">${esc(p.word)}</b>»</span><div class="seg2" role="radiogroup" aria-label="جواب المفردة ${p.n}">${[[true, 'صحيحة'], [false, 'خاطئة']].map(([v, l]) => `<button type="button" class="btn sm ${(d.segments[i] || {})[PS.k] === v ? (v ? 'okb on' : 'badb on') : ''}" data-act="fm-vocab" data-i="${i}" data-v="${v}" role="radio" aria-checked="${(d.segments[i] || {})[PS.k] === v}" ${lock ? 'disabled' : ''}>${l}</button>`).join('')}</div></div>` : ''}</div></section>`).join('')}${HZ_SRC}</div>`
+      : `<div class="scroll"><table class="grid-form">${thead(R.segLabel || 'المقطع')}<tbody>
+      ${[...Array(R.segments).keys()].map(row).join('')}</tbody></table></div>`;
+    body += `<div class="calc">${k.groups.map((g) => `<span>${g.n ? esc(g.n) + ': ' : ''}الخصم ${n2(g.ded)} · الصافي <b>${n2(g.net)}</b> من ${g.base}${g.min ? ` · الحد الأدنى ${n2(g.min)}${g.floored ? ' (طُبِّق)' : ''}` : ''}</span>`).join('')}</div>
+    ${PS ? `<div class="calc"><span>${esc(R.extra.n)}: ${k.vocab ? `${k.vocab.correct} صحيحة من ${k.vocab.of} · الدرجة <b>${n2(k.vocab.score)}</b> من ${R.extra.max}` : `حُدد ${k.vocabAnswered || 0} من ${R.segments}`}</span><small>تُضاف فوق المجموع.</small></div>` : R.extra ? `<div class="field"><span class="lab">${esc(R.extra.n)} <span class="req">*</span></span><div class="acts" role="radiogroup">${R.extra.options.map((o) => `<label class="check opt"><input type="radio" name="fx" data-fx="${R.extra.k}" value="${o}" ${d[R.extra.k] != null && d[R.extra.k] !== '' && +d[R.extra.k] === o ? 'checked' : ''} ${lock ? 'disabled' : ''}>${o}</label>`).join('')}</div><small>تُضاف فوق المجموع.</small></div>` : ''}`;
   } else if (R.kind === 'criteria') {
     body = `<div class="scroll"><table class="list crit"><thead><tr><th>المعيار</th><th class="n">الدرجة المقررة</th><th>الدرجة المستحقة</th><th>المقياس</th></tr></thead><tbody>
       ${R.criteria.map((cr) => `<tr><td><b>${esc(cr.n)}</b>${cr.group ? `<br><small class="note">${esc(cr.group)}</small>` : ''}</td><td class="n">${cr.max}</td><td><select data-fc="${cr.k}" ${lock ? 'disabled' : ''} aria-label="${esc(cr.n)}">${opts(cr.options.map((o) => [o, o]), d[cr.k] ?? '', 'اختر الدرجة')}</select></td><td class="desc">${esc(cr.desc)}</td></tr>`).join('')}</tbody></table></div>
@@ -878,9 +893,9 @@ function gradeForm() {
   }
   return `<div class="head"><div><h1>${esc(R.title)}</h1><p>${esc(c.name)} · ${esc(c.category)} · ${esc(c.branchName)}${c.trackName ? ' · ' + esc(c.trackName) : ''} · ${esc(c.stageName)} · ${esc(c.committee)}${f.slot > 1 ? ' · المحكم ' + f.slot : ''}</p></div><div class="acts"><button class="btn" data-act="fm-back">رجوع إلى القائمة</button></div></div>
   <div class="card"><p class="note">المقرر: ${esc(c.curriculum)} — ${esc(R.note)}</p>${!f.mine ? '<div class="banner">هذه الخانة يرصدها محكم آخر في اللجنة.</div>' : ''}${lock ? '<div class="banner info">أُرسل التقييم وأُقفل. لإعادة فتحه تواصل مع رئيس لجنة التحكيم.</div>' : ''}
-  <p class="err" hidden></p>${f.hifz ? (f.hifz.drawn ? `<div class="hz-head"><h2>مقاطع الاختبار · النموذج ${f.hifz.modelNo}</h2><button type="button" class="btn sm" data-act="fm-big">${f.big ? 'تصغير الخط' : 'تكبير الخط'}</button></div>${hifzPanel(f.hifz.parts, f.big)}` : `<div class="banner">${f.hifz.needed ? 'لم يختر منسق اللجنة مقطع هذا المتسابق بعد.' : 'لا توجد نماذج حفظ لهذا المقرر في هذه المرحلة.'}</div>`) : ''}${body}
+  <p class="err" hidden></p>${f.hifz ? (f.hifz.drawn ? `<div class="hz-head"><h2>مقاطع الاختبار · النموذج ${f.hifz.modelNo}</h2><button type="button" class="btn sm" data-act="fm-big">${f.big ? 'تصغير الخط' : 'تكبير الخط'}</button></div>${R.kind === 'segments' ? '' : hifzPanel(f.hifz.parts, f.big)}` : `<div class="banner">${f.hifz.needed ? 'لم يختر منسق اللجنة مقطع هذا المتسابق بعد.' : 'لا توجد نماذج حفظ لهذا المقرر في هذه المرحلة.'}</div>`) : ''}${body}
   <div class="field"><label for="fm-note">${R.key === 'tilawa_waqf' ? 'التقرير والملاحظات (مواضع الموارد)' : 'ملاحظات المحكم'}</label><textarea id="fm-note" data-fgn maxlength="2000" ${lock ? 'readonly' : ''}>${esc(d.note || '')}</textarea></div>
-  <div class="total-bar"><span>درجتك في هذه الاستمارة</span><b>${n2(k.raw)}</b><span>من ${k.base}</span>${R.extra && d[R.extra.k] != null && d[R.extra.k] !== '' ? `<span>· ${esc(R.extra.n)} ${d[R.extra.k]}</span>` : ''}</div>
+  <div class="total-bar"><span>درجتك في هذه الاستمارة</span><b>${n2(k.raw)}</b><span>من ${k.base}</span>${k.vocab ? `<span>· ${esc(R.extra.n)} ${n2(k.vocab.score)}</span>` : R.extra && !(f.hifz && f.hifz.drawn && R.extra.perSegment) && d[R.extra.k] != null && d[R.extra.k] !== '' ? `<span>· ${esc(R.extra.n)} ${d[R.extra.k]}</span>` : ''}</div>
   ${lock || !f.mine ? '' : `<label class="check"><input type="checkbox" id="fm-ok">راجعت الاستمارة، وأرغب في إرسالها (لا تُعدَّل بعد الإرسال)</label>
   <div class="acts"><button class="btn" data-act="fm-save">حفظ مسودة</button><button class="btn pri" data-act="fm-submit">إرسال التقييم</button>${f.dirty ? '<span class="tag warn">تعديلات غير محفوظة</span>' : f.version ? '<span class="tag ok">محفوظ على الخادم</span>' : ''}</div>`}</div>`;
 }
@@ -1383,6 +1398,7 @@ document.addEventListener('click', async (e) => {
     else if (a === 'fm-open') await openForm(+id);
     else if (a === 'fm-back') { if (S.fm && S.fm.dirty && b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'توجد تعديلات غير محفوظة. اضغط مرة أخرى للخروج'; return; } S.fm = null; render(); }
     else if (a === 'ctr') { const v = Math.max(0, Math.min(999, fmGet(b.dataset.p) + +b.dataset.d)); fmSet(b.dataset.p, v); fmPaint(); }
+    else if (a === 'fm-vocab') { const i = +b.dataset.i, segs = S.fm.data.segments; segs[i] = segs[i] || {}; segs[i][S.fm.rubric.extra.perSegment.k] = b.dataset.v === 'true'; S.fm.dirty = true; fmPaint(); }
     else if (a === 'fm-big') { S.fm.big = !S.fm.big; fmPaint(); }
     else if (a === 'fm-save' || a === 'fm-submit') {
       if (busy) return;

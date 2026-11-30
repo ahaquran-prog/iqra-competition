@@ -933,6 +933,12 @@ function client(base) {
         r = await jq1('GET', '/api/judge/form/' + tid);
         ok('المقاطع والمفردات تظهر للمحكم في استمارة الرصد بالرسم العثماني', r.status === 200 && r.data.hifz.drawn && r.data.hifz.modelNo === m1 && r.data.hifz.parts.length === 3 && r.data.hifz.parts.every((p) => p.blocks[0].ayat[0].words.length && p.word && p.meaning) && /[۟-ٰۭ]/.test(JSON.stringify(r.data.hifz.parts)), r.data.hifz);
         ok('استمارة جودة الحفظ بعدد مقاطع النموذج', r.data.rubric.segments === 3);
+        { const ans = (a3) => ({ segments: a3.map((v) => ({ vocab_ok: v })) });
+          ok('المفردات بعد كل مقطع: صفر صحيح = 0، وواحد = 4، واثنان = 7، وثلاثة = 10', [[false, false, false], [true, false, false], [true, true, false], [true, true, true]].map((x) => RBx.compute('hifz_quality', ans(x), { segments: 3 }, true).extra).join() === '0,4,7,10');
+          ok('أربعة مقاطع: 0 و3 و5 و8 و10', [0, 1, 2, 3, 4].map((n) => RBx.compute('hifz_quality', { segments: [0, 1, 2, 3].map((i) => ({ vocab_ok: i < n })) }, { segments: 4 }, true).extra).join() === '0,3,5,8,10');
+          ok('لا يُرسل التقييم قبل رصد جواب كل المفردات', RBx.compute('hifz_quality', { segments: [{ vocab_ok: true }, { vocab_ok: true }, {}] }, { segments: 3 }, true).errors.some((e) => e.includes('جواب المفردة')));
+          const sv = await jq1('PUT', '/api/judge/form/' + tid, { data: { segments: [{ haraka_t: 1, vocab_ok: true }, { vocab_ok: false }, { kalima_t: 2, vocab_ok: true }] } });
+          ok('المحكم يرصد تقييم كل مقطع وجواب مفردته، وتُحسب المفردات 7', sv.status === 200 && sv.data.evaluation.raw === 66 && sv.data.evaluation.extra === 7, sv.data); }
         ok('المتسابق لا يرى نموذجه', !JSON.stringify((await ppl.c1.c('GET', '/api/my/queue')).data).includes('modelNo'));
         ok('إلغاء الاختيار لرئيس التحكيم بسبب مكتوب', (await coordM('POST', `/api/tickets/${tid}/hifz-reset`, { reason: 'خطأ' })).status === 403 && (await chiefM('POST', `/api/tickets/${tid}/hifz-reset`, { reason: 'خطأ في التشغيل' })).status === 200);
         r = await coordM('POST', `/api/tickets/${tid}/hifz-draw`);

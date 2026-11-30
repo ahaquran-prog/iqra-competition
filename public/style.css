@@ -548,3 +548,14 @@ html{-webkit-tap-highlight-color:transparent}
 .hz-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.hz-list .btn{min-width:42px}
 dialog.wide{max-width:min(980px,96vw);width:96vw}
 @media(max-width:760px){.hz-text{font-size:21px;padding:10px 12px}.hz.big .hz-text{font-size:27px}}
+.hz-score{border-top:2px solid var(--gold);background:#fff;padding:10px 14px 12px}
+.hz-st{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:6px}
+.hz-st b{color:var(--night)}.hz-st span{font-size:14px;color:var(--mute)}
+.hz-score table.grid-form{margin:0}
+.hz-vocab{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;margin-top:10px;padding:8px 12px;border-radius:12px;background:#fbf6ec;border:1px solid var(--line)}
+.hz-vocab .quran{font-size:20px}
+.seg2{display:flex;gap:6px}.seg2 .btn{min-width:84px}
+.seg2 .btn.okb.on{background:var(--ok);color:#fff;border-color:var(--ok)}
+.seg2 .btn.badb.on{background:var(--bad);color:#fff;border-color:var(--bad)}
+.hz-score .grid-form th,.hz-score .grid-form td{padding:6px 4px}
+.hz-score .ctr{gap:2px}.hz-score .cbtn{width:30px;height:34px;min-height:34px}.hz-score .cin{width:34px;height:34px}
