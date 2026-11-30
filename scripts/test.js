@@ -895,6 +895,68 @@ function client(base) {
         const ci = await admin('POST', '/api/checkin', { registrationId: z.rid, stage: 'prelim', items: [{ entryId: z.eid }] });
         ok('تثبيت الحضور يسجّل المتسابقة مباشرة في لجنة فئتها ومسارها دون اختيار', ci.status === 200 && ci.data.tickets[0].committeeId === own && ci.data.tickets[0].status === 'waiting', ci.data);
       }
+      console.log('نماذج اختبار الحفظ');
+      {
+        const H = require('../lib/hifz'), RBx = require('../lib/rubrics'); let r;
+        ok('بنك نماذج الحفظ سري: لا يراه المنسق ولا المحكم ولا التنفيذية ولا المتسابق', (await coordM('GET', '/api/admin/hifz')).status === 403 && (await jq1('GET', '/api/admin/hifz')).status === 403 && (await execM('GET', '/api/admin/hifz')).status === 403 && (await sara('GET', '/api/admin/hifz')).status === 403);
+        ok('رئيس التحكيم لا يحمّل النماذج (الإدارة العليا فقط)', (await chiefM('POST', '/api/admin/hifz/prepared', {})).status === 403);
+        r = await admin('POST', '/api/admin/hifz/prepared', {});
+        ok('تحميل النماذج المعدّة: 30 نموذجًا لكل مقرر حفظ في التصفيات والنهائي (480)', r.status === 200 && r.data.added === 480 && r.data.matched === 16, r.data);
+        ok('تحميلها مرة ثانية لا يكرر شيئًا', (await admin('POST', '/api/admin/hifz/prepared', {})).data.added === 0);
+        const hv = (await admin('GET', '/api/admin/hifz')).data;
+        ok('صفحة مقاطع الحفظ: ثمانية مقررات بمرحلتين', hv.curricula.length === 8 && hv.curricula.every((c) => c.stages.length === 2 && c.stages.every((x) => x.models.length === 30)));
+        const mv = (await chiefM('GET', '/api/admin/hifz/models/' + hv.curricula[0].stages[0].models[0].id)).data;
+        ok('معاينة نموذج البراعم: ثلاث سور كاملة بمفرداتها', mv.parts.length === 3 && mv.parts.every((p) => p.word && p.meaning && p.blocks.length === 1));
+        const allParts = db.prepare('SELECT parts FROM hifz_models').all().flatMap((m) => JSON.parse(m.parts));
+        const marked = allParts.filter((p) => H.partText(p).some((b) => b.ayat.some((x) => x.mark.length))).length;
+        ok('المفردة معلَّمة في نص الآية بالرسم العثماني في كل المقاطع تقريبًا', marked / allParts.length > 0.97, { marked, all: allParts.length });
+
+        const yaf = db.prepare("SELECT id FROM categories WHERE comp_id=? AND name='اليافعون'").get(cmp.id).id;
+        const pick = (track, cat) => db.prepare(`SELECT r.id rid, e.id eid FROM registrations r JOIN people p ON p.id=r.person_id JOIN entries e ON e.registration_id=r.id WHERE p.is_test=1 AND r.section='M' AND e.branch='hifz' AND e.track=? ${cat ? 'AND r.category_id=?' : ''} AND e.status='active' AND NOT EXISTS (SELECT 1 FROM tickets t WHERE t.entry_id=e.id) LIMIT 1`).get(...[track, ...(cat ? [cat] : [])]);
+        const y = pick('cat', yaf);
+        const cy = await admin('POST', '/api/checkin', { registrationId: y.rid, stage: 'prelim', items: [{ entryId: y.eid }] });
+        const tid = cy.data.tickets[0].id;
+        db.prepare("UPDATE tickets SET committee_id=?, status='waiting' WHERE id=?").run(hifzY.id, tid); // لجنة اليافعون في الاختبار فيها تداخل مقصود من اختبار سابق
+        ok('لا يُختار المقطع قبل النداء', (await coordM('POST', `/api/tickets/${tid}/hifz-draw`)).status === 409);
+        db.prepare("UPDATE tickets SET status='called', called_at=1 WHERE id=?").run(tid);
+        r = await coordM('POST', `/api/tickets/${tid}/action`, { action: 'start' });
+        ok('لا يبدأ اختبار الحفظ قبل اختيار المقطع', r.status === 409 && r.data.error.includes('اختر مقطع الحفظ'));
+        let q = (await coordM('GET', '/api/queues')).data.committees.flatMap((k) => (k.current ? [k.current] : [])).find((x) => x.id === tid);
+        ok('زر «اختيار المقطع» يظهر للمنسق بعد النداء', q && q.hifz && q.hifz.needed && !q.hifz.drawn);
+        r = await coordM('POST', `/api/tickets/${tid}/hifz-draw`);
+        const m1 = r.data.modelNo;
+        ok('المنسق يختار نموذجًا عشوائيًا من نماذج مقرر المتسابق (3 مقاطع)', r.status === 200 && m1 >= 1 && m1 <= 30 && r.data.parts === 3 && !r.data.already);
+        ok('الضغط مرة ثانية لا يغيّر النموذج', (await coordM('POST', `/api/tickets/${tid}/hifz-draw`)).data.modelNo === m1);
+        q = (await coordM('GET', '/api/queues')).data.committees.flatMap((k) => (k.current ? [k.current] : [])).find((x) => x.id === tid);
+        ok('المنسق يرى رقم النموذج فقط دون نص المقاطع', q.hifz.drawn && q.hifz.modelNo === m1 && !JSON.stringify(q).includes('blocks'));
+        ok('بعد الاختيار يبدأ الاختبار', (await coordM('POST', `/api/tickets/${tid}/action`, { action: 'start' })).status === 200);
+        r = await jq1('GET', '/api/judge/form/' + tid);
+        ok('المقاطع والمفردات تظهر للمحكم في استمارة الرصد بالرسم العثماني', r.status === 200 && r.data.hifz.drawn && r.data.hifz.modelNo === m1 && r.data.hifz.parts.length === 3 && r.data.hifz.parts.every((p) => p.blocks[0].ayat[0].words.length && p.word && p.meaning) && /[۟-ٰۭ]/.test(JSON.stringify(r.data.hifz.parts)), r.data.hifz);
+        ok('استمارة جودة الحفظ بعدد مقاطع النموذج', r.data.rubric.segments === 3);
+        ok('المتسابق لا يرى نموذجه', !JSON.stringify((await ppl.c1.c('GET', '/api/my/queue')).data).includes('modelNo'));
+        ok('إلغاء الاختيار لرئيس التحكيم بسبب مكتوب', (await coordM('POST', `/api/tickets/${tid}/hifz-reset`, { reason: 'خطأ' })).status === 403 && (await chiefM('POST', `/api/tickets/${tid}/hifz-reset`, { reason: 'خطأ في التشغيل' })).status === 200);
+        r = await coordM('POST', `/api/tickets/${tid}/hifz-draw`);
+        ok('بعد الإلغاء يُختار نموذج جديد من الأقل استعمالًا', r.status === 200 && r.data.modelNo !== m1 && db.prepare("SELECT COUNT(*) n FROM audit WHERE entity='hifz_draw'").get().n === 3);
+        // مسار خمسة أجزاء: أربعة مقاطع، والاستمارة بأربعة صفوف
+        const j = pick('j5');
+        const cj = await admin('POST', '/api/checkin', { registrationId: j.rid, stage: 'prelim', items: [{ entryId: j.eid }] });
+        const tj = cj.data.tickets[0].id;
+        db.prepare("UPDATE tickets SET status='called', called_at=?, committee_id=(SELECT id FROM committees WHERE comp_id=? AND section='M' AND stage='prelim' AND name='الحفظ: 5 + 10 + القرآن الكريم') WHERE id=?").run(Date.now(), cmp.id, tj);
+        ok('خمسة أجزاء: النموذج أربعة مقاطع', (await admin('POST', `/api/tickets/${tj}/hifz-draw`)).data.parts === 4);
+        const trow = db.prepare('SELECT t.*, e.branch, e.track FROM tickets t JOIN entries e ON e.id=t.entry_id WHERE t.id=?').get(tj);
+        ok('الاستمارة والحساب بأربعة مقاطع', H.segmentsFor(trow) === 4 && RBx.compute('hifz_quality', { segments: [{}, {}, {}, { haraka_t: 2 }] }, { segments: 4 }).raw === 68 && RBx.compute('hifz_quality', { segments: [{}, {}, {}, { haraka_t: 2 }] }, {}).raw === 70);
+        // تنزيل النماذج ورفعها يعيدها كما هي، ويبقى النموذج المختار عند صاحبه
+        const xl = await admin('GET', '/api/admin/hifz.xlsx');
+        const xrows = require('../lib/xlsx').read(xl.data);
+        ok('تنزيل النماذج Excel', xl.status === 200 && xrows.length === 1 + allParts.length);
+        const b64 = Buffer.from(xl.data).toString('base64');
+        r = await admin('POST', '/api/admin/hifz/import', { file: { name: 'h.xlsx', data: b64 } });
+        ok('رفع النماذج من Excel يستبدلها', r.status === 200 && r.data.models === 480 && db.prepare('SELECT COUNT(*) n FROM hifz_models WHERE active=1').get().n === 480, r.data);
+        ok('النموذج الذي اختير قبل الرفع يبقى عند صاحبه', H.liveDraw(trow.entry_id, 'prelim') && (await jq1('GET', '/api/judge/form/' + tid)).data.hifz.drawn);
+        const bad = xrows.map((x) => x.slice()); bad[1][8] = 999;
+        r = await admin('POST', '/api/admin/hifz/import', { file: { name: 'h.xlsx', data: Buffer.from(require('../lib/xlsx').write([{ name: 's', rows: bad }])).toString('base64') } });
+        ok('ملف فيه آية خارج السورة يُرفض كله', r.status === 400 && db.prepare('SELECT COUNT(*) n FROM hifz_models WHERE active=1').get().n === 480);
+      }
       ok('الحذف يتطلب عبارة التأكيد', (await admin('POST', '/api/admin/trial/clear', { confirm: 'نعم' })).status === 400);
       const cl = await admin('POST', '/api/admin/trial/clear', { confirm: 'حذف بيانات التجربة' });
       ok('حذف بيانات التجربة وكل ما يخصها، وبقاء التسجيلات الحقيقية', cl.status === 200 && cl.data.people === r.data.people && !db.prepare('SELECT 1 FROM people WHERE is_test=1').get() && db.prepare('SELECT COUNT(*) n FROM registrations').get().n === realRegs && (await tcl('GET', '/api/me')).status === 401, cl.data);

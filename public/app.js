@@ -31,7 +31,7 @@ const showErr = (box, e) => { if (box) { box.textContent = e.message; box.hidden
 
 // ---------- النافذة ----------
 const dlg = $('#dlg');
-function modal(title, html) { $('#dlg-t').textContent = title; $('#dlg-b').innerHTML = html; if (!dlg.open) dlg.showModal(); afterRender($('#dlg-b')); }
+function modal(title, html, cls) { dlg.classList.toggle('wide', cls === 'wide'); $('#dlg-t').textContent = title; $('#dlg-b').innerHTML = html; if (!dlg.open) dlg.showModal(); afterRender($('#dlg-b')); }
 const closeModal = () => dlg.open && dlg.close();
 function pwBox(title, login, pass) {
   modal(title, `<p>سلّم بيانات الدخول لصاحب الحساب. تظهر كلمة المرور المؤقتة مرة واحدة فقط، ويُطلب تغييرها عند أول دخول.</p>
@@ -45,9 +45,9 @@ const NAV = {
   contestant: [['my', 'مشاركتي'], ['tests', 'اختبار التفسير'], ['home', 'تعريف المسابقة'], ['account', 'حسابي']],
   judge: [['grade', 'الرصد'], ['queues', 'طابور لجنتي'], ['space', 'مساحتي'], ['home', 'تعريف المسابقة'], ['account', 'حسابي']],
   coordinator: [['queues', 'النداء'], ['space', 'مساحتي'], ['home', 'تعريف المسابقة'], ['account', 'حسابي']],
-  chief: [['results', 'النتائج والاعتماد'], ['tests', 'اختبارات التفسير'], ['committees', 'اللجان والمحكمون'], ['regs', 'المسجلون (اطلاع)'], ['home', 'تعريف المسابقة'], ['account', 'حسابي']],
+  chief: [['results', 'النتائج والاعتماد'], ['tests', 'اختبارات التفسير'], ['hifz', 'مقاطع الحفظ'], ['committees', 'اللجان والمحكمون'], ['regs', 'المسجلون (اطلاع)'], ['home', 'تعريف المسابقة'], ['account', 'حسابي']],
   exec: [['dash', 'لوحة القسم'], ['schedule', 'المواعيد'], ['days', 'توزيع الأيام'], ['reception', 'الاستقبال والحضور'], ['queues', 'الطوابير والنداء'], ['committees', 'اللجان'], ['regs', 'المسجلون'], ['tests', 'اختبارات التفسير'], ['draws', 'قرعة المقاطع'], ['materials', 'المذكرات'], ['screen', 'شاشة الانتظار'], ['home', 'تعريف المسابقة'], ['account', 'حسابي']],
-  top: [['dash', 'لوحة المتابعة'], ['regs', 'المسجلون'], ['reception', 'الاستقبال والحضور'], ['queues', 'الطوابير والنداء'], ['results', 'النتائج'], ['tests', 'اختبارات التفسير'], ['draws', 'قرعة المقاطع'], ['committees', 'اللجان'], ['screen', 'شاشة الانتظار'], ['schedule', 'المواعيد'], ['days', 'توزيع الأيام'], ['materials', 'المذكرات'], ['notices', 'الإشعارات'], ['setup', 'إعداد الدورة'], ['users', 'حسابات الكادر'], ['audit', 'سجل التدقيق'], ['home', 'تعريف المسابقة'], ['account', 'حسابي']],
+  top: [['dash', 'لوحة المتابعة'], ['regs', 'المسجلون'], ['reception', 'الاستقبال والحضور'], ['queues', 'الطوابير والنداء'], ['results', 'النتائج'], ['tests', 'اختبارات التفسير'], ['draws', 'قرعة المقاطع'], ['hifz', 'مقاطع الحفظ'], ['committees', 'اللجان'], ['screen', 'شاشة الانتظار'], ['schedule', 'المواعيد'], ['days', 'توزيع الأيام'], ['materials', 'المذكرات'], ['notices', 'الإشعارات'], ['setup', 'إعداد الدورة'], ['users', 'حسابات الكادر'], ['audit', 'سجل التدقيق'], ['home', 'تعريف المسابقة'], ['account', 'حسابي']],
   screen: [['screen', 'شاشة الانتظار']],
 };
 const navFor = () => NAV[me ? me.role : 'public'];
@@ -72,6 +72,7 @@ const ICONS = {
   schedule: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
   days: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 10h18M8 14h3M13 14h3M8 17h3"/>',
   reception: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3M21 14v.01M14 21h7v-4"/>',
+  hifz: '<path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v18H6.5A2.5 2.5 0 0 0 4 22.5z"/><path d="M9 7h6M9 11h6M9 15h3"/>',
   draws: '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.2" fill="currentColor"/><circle cx="16" cy="16" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/>',
   materials: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 18v-6M9 15l3 3 3-3"/>',
   screen: '<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>',
@@ -652,11 +653,12 @@ async function vQueues() {
     let act = '';
     if (c.canOperate) {
       if (!cur) act = `<button class="btn pri big-btn" data-act="q-next" data-id="${c.id}" ${w.some((x) => !x.busy) ? '' : 'disabled'}>نداء التالي</button>`;
+      else if (cur.status === 'called' && cur.hifz && !cur.hifz.drawn) act = `<button class="btn gold big-btn" data-act="hz-draw" data-id="${cur.id}">اختيار المقطع</button><button class="btn" data-act="q-act" data-a="recall" data-id="${cur.id}">إعادة النداء</button><button class="btn badb" data-act="q-act" data-a="noshow" data-id="${cur.id}">لم يستجب</button>`;
       else if (cur.status === 'called') act = `<button class="btn pri" data-act="q-act" data-a="start" data-id="${cur.id}">بدء الاختبار</button><button class="btn" data-act="q-act" data-a="recall" data-id="${cur.id}">إعادة النداء</button><button class="btn badb" data-act="q-act" data-a="noshow" data-id="${cur.id}">لم يستجب</button>`;
       else act = `<button class="btn pri big-btn" data-act="q-act" data-a="finish" data-id="${cur.id}">إنهاء الاختبار</button>`;
     }
     return `<article class="card qcard ${cur ? 'q-' + cur.status : ''}"><div class="qh"><div><h3>${esc(c.name)}</h3><span class="note">${esc(c.hall || '—')}${me.role === 'top' ? ' · ' + esc(c.sectionName) : ''}</span></div><span class="note">منتظر ${w.length} · انتهى ${c.done}</span></div>
-      <div class="qcur">${cur ? `<span class="tag ${TK[cur.status]}">${esc(cur.statusName)}${cur.calls > 1 ? ' · نداء ' + cur.calls : ''}</span><b>${esc(cur.name)}</b><small>${esc(cur.category)}${cur.trackName ? ' · ' + esc(cur.trackName) : ''} · ${since(cur.status === 'testing' ? cur.startedAt : cur.calledAt)}</small>` : '<span class="note">لا يوجد متسابق حالي</span>'}</div>
+      <div class="qcur">${cur ? `<span class="tag ${TK[cur.status]}">${esc(cur.statusName)}${cur.calls > 1 ? ' · نداء ' + cur.calls : ''}</span><b>${esc(cur.name)}</b><small>${esc(cur.category)}${cur.trackName ? ' · ' + esc(cur.trackName) : ''} · ${since(cur.status === 'testing' ? cur.startedAt : cur.calledAt)}</small>${cur.hifz && cur.hifz.drawn ? `<span class="tag ok">النموذج ${cur.hifz.modelNo} · ${cur.hifz.parts} مقاطع · ظهر للمحكمين</span>` : ''}` : '<span class="note">لا يوجد متسابق حالي</span>'}</div>
       ${act ? `<div class="acts">${act}</div>` : ''}
       <ol class="qlist">${w.slice(0, 6).map((t) => `<li><span class="seq">${t.seq}</span><span>${esc(t.name)}</span>${t.busy ? '<span class="tag warn">في لجنة أخرى</span>' : ''}</li>`).join('') || '<li class="note">لا منتظرين</li>'}${w.length > 6 ? `<li class="note">و${w.length - 6} آخرون</li>` : ''}</ol></article>`;
   };
@@ -792,6 +794,29 @@ function showCtl() {
 // ---------- الرصد (المحكم) ----------
 const n2 = (x) => (x == null ? '—' : (Math.round(x * 100) / 100).toLocaleString('en-US', { maximumFractionDigits: 2 }));
 const EV = { none: ['', 'لم يبدأ'], draft: ['warn', 'مسودة'], submitted: ['ok', 'أُرسل'] };
+// مقاطع نموذج الحفظ بالرسم العثماني، والمفردة معلَّمة في آيتها مع معناها
+function hifzPanel(parts, big) {
+  return `<div class="hz ${big ? 'big' : ''}">${parts.map((p) => `<section class="hz-part"><div class="hz-ph"><b>المقطع ${p.n}</b><span>${esc(p.label)}</span></div>
+    <div class="quran hz-text">${p.blocks.map((bl) => `${bl.bismillah ? `<span class="hz-bsm">${esc(bl.bismillah)}</span>` : ''}${p.blocks.length > 1 ? `<span class="hz-sn">سورة ${esc(bl.name)}</span>` : ''}${bl.ayat.map((a) => `${a.words.map((w, i) => (a.mark.includes(i) ? `<mark>${esc(w)}</mark>` : esc(w))).join(' ')} <span class="ayn">﴿${a.n}﴾</span>`).join(' ')}`).join(' ')}</div>
+    <div class="hz-word"><span class="lab">معنى المفردة</span><b class="quran">${esc(p.word)}</b><span>${esc(p.meaning)}</span><small class="note">${esc(p.wordRef)}${p.bookPage ? ` · كلمات القرآن لمخلوف ص ${p.bookPage}` : ''}</small></div></section>`).join('')}
+  <p class="note">النص بالرسم العثماني من مشروع تنزيل (tanzil.net). المعاني من «كلمات القرآن: تفسير وبيان» لحسنين مخلوف.</p></div>`;
+}
+async function vHifz() {
+  const d = await api('/admin/hifz');
+  const total = d.curricula.reduce((a, c) => a + c.stages.reduce((x, s) => x + s.models.length, 0), 0);
+  return `<div class="head"><div><h1>مقاطع الحفظ</h1><p>نماذج اختبار الحفظ لكل مقرر في التصفيات والنهائي. يختار منسق اللجنة نموذجًا عشوائيًا بعد نداء المتسابق، فتظهر مقاطعه ومفرداتها للمحكمين وحدهم.</p></div>
+    <div class="acts"><button class="btn" data-act="xl" data-href="/api/admin/hifz.xlsx" data-n="نماذج الحفظ.xlsx">تنزيل النماذج (Excel)</button></div></div>
+  <div class="banner info">محتوى النماذج سري: يراه الإدارة العليا ورئيس التحكيم هنا، والمحكمون عند الاختبار فقط. لا يراه المنسق ولا المتسابق.</div>
+  ${d.canEdit ? `<div class="card"><h2>إضافة النماذج</h2>
+    <p>النماذج المعدّة للدورة ${d.prepared.competition}: ${d.prepared.models} نموذجًا (30 لكل مقرر في كل مرحلة)، والمعاني من ${esc(d.prepared.source)}.</p>
+    <div class="acts"><button class="btn pri" data-act="hz-prepared" data-mode="missing">${total ? 'تحميل المعدّة للمقررات التي بلا نماذج' : 'تحميل النماذج المعدّة'}</button>${total ? '<button class="btn" data-act="hz-prepared" data-mode="replace">استبدال الكل بالمعدّة</button>' : ''}</div>
+    <form data-form="hz-import"><h3>رفع النماذج من Excel</h3><p class="err" hidden></p>
+      <p class="note">نزّل النماذج الحالية واستخدمها نموذجًا: المسار، الفئة، المرحلة، النموذج، المقطع، من سورة، من آية، إلى سورة، إلى آية، المفردة، معناها، سورة المفردة، آية المفردة، صفحة الكتاب. تُستبدل نماذج كل مقرر ومرحلة وردت في الملف فقط، ويُفحص الملف كله قبل الحفظ.</p>
+      <div class="field"><label for="hz-f">الملف (xlsx)</label><input id="hz-f" type="file" accept=".xlsx" required></div><button class="btn pri" type="submit">رفع الملف</button></form></div>` : ''}
+  <div class="card"><h2>النماذج حسب المقرر</h2><div class="scroll"><table class="list stack"><thead><tr><th>المقرر</th>${d.curricula[0] ? d.curricula[0].stages.map((s) => `<th>${esc(s.stageName)}</th>`).join('') : ''}</tr></thead><tbody>
+    ${d.curricula.map((c) => `<tr><td><b>${esc(c.name)}</b><br><small class="note">${esc(c.content)}</small></td>${c.stages.map((s) => `<td>${s.models.length ? `<span class="tag ok">${s.models.length} نموذجًا</span> <span class="tag">اختير ${s.drawn}</span><details><summary>عرض النماذج</summary><div class="hz-list">${s.models.map((m) => `<button class="btn sm" data-act="hz-view" data-id="${m.id}" title="${esc(m.parts.map((p) => p.label).join(' | '))}">${m.no}</button>`).join('')}</div></details>` : '<span class="tag warn">لا نماذج</span>'}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>
+  <div class="card"><h2>آخر الاختيارات</h2>${d.recent.length ? `<div class="scroll"><table class="list stack"><thead><tr><th>المتسابق</th><th>المقرر</th><th>المرحلة</th><th>النموذج</th><th>اختاره</th><th>الوقت</th></tr></thead><tbody>${d.recent.map((x) => `<tr><td>${esc(x.name)}${me.role === 'top' ? ` <small class="note">${esc(x.sectionName)}</small>` : ''}</td><td>${esc(x.curriculum)}</td><td>${esc(x.stageName)}</td><td>${x.modelNo}</td><td>${esc(x.by || '')}</td><td>${esc(fmt(x.at))}</td></tr>`).join('')}</tbody></table></div>` : '<p class="empty">لم يُختر نموذج بعد.</p>'}</div>`;
+}
 async function vGrade() {
   if (S.fm) return gradeForm();
   const d = await api('/judge/work?stage=' + S.stage);
@@ -853,7 +878,7 @@ function gradeForm() {
   }
   return `<div class="head"><div><h1>${esc(R.title)}</h1><p>${esc(c.name)} · ${esc(c.category)} · ${esc(c.branchName)}${c.trackName ? ' · ' + esc(c.trackName) : ''} · ${esc(c.stageName)} · ${esc(c.committee)}${f.slot > 1 ? ' · المحكم ' + f.slot : ''}</p></div><div class="acts"><button class="btn" data-act="fm-back">رجوع إلى القائمة</button></div></div>
   <div class="card"><p class="note">المقرر: ${esc(c.curriculum)} — ${esc(R.note)}</p>${!f.mine ? '<div class="banner">هذه الخانة يرصدها محكم آخر في اللجنة.</div>' : ''}${lock ? '<div class="banner info">أُرسل التقييم وأُقفل. لإعادة فتحه تواصل مع رئيس لجنة التحكيم.</div>' : ''}
-  <p class="err" hidden></p>${body}
+  <p class="err" hidden></p>${f.hifz ? (f.hifz.drawn ? `<div class="hz-head"><h2>مقاطع الاختبار · النموذج ${f.hifz.modelNo}</h2><button type="button" class="btn sm" data-act="fm-big">${f.big ? 'تصغير الخط' : 'تكبير الخط'}</button></div>${hifzPanel(f.hifz.parts, f.big)}` : `<div class="banner">${f.hifz.needed ? 'لم يختر منسق اللجنة مقطع هذا المتسابق بعد.' : 'لا توجد نماذج حفظ لهذا المقرر في هذه المرحلة.'}</div>`) : ''}${body}
   <div class="field"><label for="fm-note">${R.key === 'tilawa_waqf' ? 'التقرير والملاحظات (مواضع الموارد)' : 'ملاحظات المحكم'}</label><textarea id="fm-note" data-fgn maxlength="2000" ${lock ? 'readonly' : ''}>${esc(d.note || '')}</textarea></div>
   <div class="total-bar"><span>درجتك في هذه الاستمارة</span><b>${n2(k.raw)}</b><span>من ${k.base}</span>${R.extra && d[R.extra.k] != null && d[R.extra.k] !== '' ? `<span>· ${esc(R.extra.n)} ${d[R.extra.k]}</span>` : ''}</div>
   ${lock || !f.mine ? '' : `<label class="check"><input type="checkbox" id="fm-ok">راجعت الاستمارة، وأرغب في إرسالها (لا تُعدَّل بعد الإرسال)</label>
@@ -1222,7 +1247,7 @@ async function vMaterials() {
     <p class="note">المذكرة لكل الفرع ما لم تخصصها بمقرر أو فئة. «المتأهلون إلى…» تجعلها لمن تأهل إلى تلك المرحلة فقط، مثل مقاطع النهائي.${me.role === 'exec' ? ' تُرفع لقسمك؛ المذكرة المشتركة للقسمين ترفعها الإدارة العليا.' : ''}</p></div>` : ''}</div>`;
 }
 
-const VIEWS = { home: vHome, login: vLogin, signup: vSignup, account: vAccount, space: vSpace, my: vMy, regs: vRegs, dash: vDash, setup: vSettings, users: vUsers, audit: vAudit, reception: vReception, queues: vQueues, committees: vCommittees, screen: vScreen, grade: vGrade, results: vResults, tests: vTests, inbox: vInbox, schedule: vSchedule, notices: vNotices, materials: vMaterials, draws: vDraws, days: vDays, qrcheck: vQrcheck };
+const VIEWS = { home: vHome, login: vLogin, signup: vSignup, account: vAccount, space: vSpace, my: vMy, regs: vRegs, dash: vDash, setup: vSettings, users: vUsers, audit: vAudit, reception: vReception, queues: vQueues, committees: vCommittees, screen: vScreen, grade: vGrade, results: vResults, tests: vTests, inbox: vInbox, schedule: vSchedule, notices: vNotices, materials: vMaterials, draws: vDraws, hifz: vHifz, days: vDays, qrcheck: vQrcheck };
 
 // ---------- الأحداث ----------
 const val = (id) => (document.getElementById(id) || {}).value || '';
@@ -1385,6 +1410,17 @@ document.addEventListener('click', async (e) => {
         toast(a === 'q-next' ? 'نودي: ' + r.ticket.name : r.ticket.name + ': ' + r.ticket.statusName); await repaint();
       } catch (err) { toast(err.message); await repaint(); } finally { busy = false; }
     }
+    else if (a === 'hz-draw') {
+      if (busy) return; busy = true; b.disabled = true;
+      try { const r = await api(`/tickets/${id}/hifz-draw`, { method: 'POST' }); toast(`${r.already ? 'اختير سابقًا' : 'اختير'} النموذج ${r.modelNo}، وظهرت مقاطعه للمحكمين. ابدأ الاختبار.`); await repaint(); }
+      catch (err) { toast(err.message); await repaint(); } finally { busy = false; }
+    }
+    else if (a === 'hz-view') { const m = await api('/admin/hifz/models/' + id); modal(`النموذج ${m.no} · ${m.curriculum} · ${m.stageName}`, hifzPanel(m.parts) + '<div class="acts"><button class="btn" data-act="close">إغلاق</button></div>', 'wide'); }
+    else if (a === 'hz-prepared') {
+      if (b.dataset.sure !== '1' && b.dataset.mode === 'replace') { b.dataset.sure = '1'; return toast('الاستبدال يحذف النماذج الحالية للمقررات المطابقة (ويبقى ما اختير منها لمتسابقين). اضغط مرة أخرى للتأكيد.'); }
+      const r = await api('/admin/hifz/prepared', { method: 'POST', body: { mode: b.dataset.mode || 'missing' } });
+      toast(`حُمِّل ${r.added} نموذجًا${r.kept ? `، وتُركت ${r.kept} مقررات/مراحل لها نماذج سابقة` : ''}`); render();
+    }
     else if (a === 'tk-assign') { const v = b.dataset.c || val('as-' + id); if (!v) return toast('اختر اللجنة'); await api(`/tickets/${id}/assign`, { method: 'POST', body: { committeeId: v } }); toast('أُسند إلى اللجنة'); repaint(); }
     // اللجان
     else if (a === 'cmsec') { S.cm.section = b.dataset.s; render(); }
@@ -1494,6 +1530,12 @@ document.addEventListener('submit', async (e) => {
       if (val('bi-m') === 'replace' && f.dataset.sure !== '1') { f.dataset.sure = '1'; throw new Error('الاستبدال يحذف مقاطع البنك الحالية لهذه المرحلة (ويبقى ما سُحب منها عند من سحبه). اضغط «رفع الملف» مرة أخرى للتأكيد.'); }
       const r = await api('/admin/bank/import', { method: 'POST', body: { stage: S.dst, mode: val('bi-m'), file: { name: fl.name, data: await readB64(fl) } } });
       toast(`أُضيف ${r.added} مقطعًا${r.skipped ? `، وتُرك ${r.skipped} لأنها موجودة مسبقًا` : ''}${r.removed ? `، وأُزيل ${r.removed}` : ''}`); render();
+    }
+    else if (k === 'hz-import') {
+      const fl = $('#hz-f').files[0]; if (!fl) throw new Error('اختر الملف');
+      if (f.dataset.sure !== '1') { f.dataset.sure = '1'; throw new Error('تُستبدل نماذج كل مقرر ومرحلة وردت في الملف (ويبقى ما اختير منها لمتسابقين). اضغط «رفع الملف» مرة أخرى للتأكيد.'); }
+      const r = await api('/admin/hifz/import', { method: 'POST', body: { file: { name: fl.name, data: await readB64(fl) } } });
+      toast(`استُورد ${r.models} نموذجًا في ${r.groups} مقرر/مرحلة`); render();
     }
     else if (k === 'dr-reset') { await api(`/admin/draws/${f.dataset.e}/reset`, { method: 'POST', body: { stage: S.dst, reason: val('dr-r') } }); closeModal(); toast('أُعيدت القرعة وأُشعر المتسابق'); render(); }
     else if (k === 'material') { const r = await api('/admin/materials', { method: 'POST', body: { ...matBody('mt'), publish: $('#mt-p').checked, file: await pickedFile($('#mt-f')) } }); toast(r.material.published ? `رُفعت المذكرة وأُشعر ${r.notified} متسابقًا` : 'رُفعت المذكرة مسودة'); render(); }

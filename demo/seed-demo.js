@@ -201,6 +201,17 @@ function client(base) {
   const xref = pdf.length;
   pdf += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n${offs.map((o) => String(o).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
   await adm('POST', '/api/admin/materials', { title: 'مذكرة نموذجية لفرع الحفظ (للتجربة فقط)', note: 'ملف تجريبي يوضح طريقة ظهور المذكرات؛ المذكرات الفعلية تُرفع عند جاهزيتها.', branch: 'hifz', publish: true, file: { name: 'مذكرة-نموذجية.pdf', data: Buffer.from(pdf, 'latin1').toString('base64') } });
+  // نماذج اختبار الحفظ المعدّة، ومتسابق حفظ منادى ينتظر أن يختار المنسق مقطعه، ويراه بعد ذلك محكم الحفظ
+  await adm('POST', '/api/admin/hifz/prepared', {});
+  {
+    const qs = (await mgr.M('GET', '/api/queues')).committees.filter((k) => k.name.startsWith('الحفظ') && k.waiting.some((w) => !w.busy));
+    const k = qs.find((x) => !x.current) || qs[0];
+    if (k) {
+      if (k.current) { if (k.current.status === 'called') { await mgr.M('POST', `/api/tickets/${k.current.id}/action`, { action: 'noshow' }); } else await mgr.M('POST', `/api/tickets/${k.current.id}/action`, { action: 'finish' }); }
+      for (const [l, kind] of [['coord.m', 'coordinator'], ['judge.m', 'judge'], ['judge.m3', 'judge']]) await mgr.M('POST', `/api/committees/${k.id}/members`, { userId: uid(l), kind });
+      await mgr.M('POST', `/api/committees/${k.id}/next`);
+    }
+  }
   srv.close();
   db.prepare('DELETE FROM sessions').run();
   db.pragma('wal_checkpoint(TRUNCATE)');

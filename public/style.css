@@ -1,3 +1,5 @@
+/* خط القرآن: أميري قرآن (رخصة SIL OFL 1.1، public/fonts/OFL-amiri.txt) لعرض الرسم العثماني على كل الأجهزة */
+@font-face{font-family:"Amiri Quran";src:url("/fonts/amiri-quran.woff2") format("woff2");font-display:swap;unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFF,U+25CC}
 /* هوية مسابقة اقرأ (من إعلان الدورة 20): بنفسجي داكن للترويسة، خلفية عاجية بزخرفة هندسية خفيفة،
    نحاسي للتمييز، ذهبي للمؤشرات، رملي للنص على الداكن. الخط: IBM Plex Sans Arabic */
 :root{color-scheme:light;--night:#1f1130;--plum:#2e1a42;--plum2:#4a2f63;--plum3:#7a6190;--gold:#c59b55;--goldi:#8e5e47;--copper:#9a6650;--sand:#e7ded2;
@@ -284,7 +286,7 @@ table.crit select{min-width:110px}
 .mx{max-height:70vh;overflow:auto;border:1px solid var(--line);border-radius:10px}
 .matrix td.txt,.matrix th.txt{text-align:right;min-width:280px;position:sticky;right:0;background:#fff;z-index:1}
 .matrix thead th.txt{background:var(--soft);z-index:2}
-.quran{font:400 22px/2 "Amiri","Traditional Arabic",serif}
+.quran{font:400 22px/2 "Amiri Quran","Amiri","Traditional Arabic",serif}
 .mx.big .quran{font-size:30px}
 .ayn{color:var(--goldi);font-size:.8em;white-space:nowrap}
 .bsm td{text-align:center!important;background:var(--soft)!important}
@@ -527,3 +529,22 @@ html{-webkit-tap-highlight-color:transparent}
 @media(max-width:760px) and (display-mode:standalone){header.top{padding-top:max(env(safe-area-inset-top),6px)}}
 @media(prefers-reduced-motion:reduce){#view.enter,dialog[open]{animation:none}.sheet-in{transition:none}}
 @media print{.tabs,.sheet{display:none!important}}
+
+/* مقاطع الحفظ للمحكم: الرسم العثماني، والمفردة معلَّمة */
+.hz-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 8px}.hz-head h2{margin:0;font-size:19px}
+.hz{display:grid;gap:12px;margin-bottom:18px}
+.hz-part{border:1px solid var(--line);border-radius:14px;background:#fffdf8;overflow:hidden}
+.hz-ph{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;padding:8px 14px;background:var(--night);color:var(--sand)}
+.hz-ph b{color:var(--gold)}
+.hz-text{padding:12px 16px;font-size:23px;line-height:2.25;text-align:justify}
+.hz.big .hz-text{font-size:31px;line-height:2.35}
+.hz-text mark{background:#f6e2a8;color:inherit;border-radius:6px;padding:0 3px;box-shadow:0 0 0 1px #d9b45e inset}
+.hz-bsm{display:block;text-align:center;margin-bottom:4px}
+.hz-sn{display:block;text-align:center;font-family:"IBM Plex Sans Arabic",sans-serif;font-size:15px;font-weight:700;color:var(--copper);margin:8px 0 2px}
+.hz-word{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px;padding:10px 16px;border-top:1px dashed var(--line);background:#fbf6ec}
+.hz-word .lab{font-size:13px;color:var(--copper);font-weight:700}
+.hz-word b.quran{font-size:22px}
+.hz-word small{flex-basis:100%}
+.hz-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.hz-list .btn{min-width:42px}
+dialog.wide{max-width:min(980px,96vw);width:96vw}
+@media(max-width:760px){.hz-text{font-size:21px;padding:10px 12px}.hz.big .hz-text{font-size:27px}}
