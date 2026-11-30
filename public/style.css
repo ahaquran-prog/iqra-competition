@@ -592,3 +592,4 @@ dialog.wide{max-width:min(980px,96vw);width:96vw}
 .seat .who{display:flex;align-items:center;gap:6px}
 .seat.empty .sp{color:var(--mute)}
 .seat .pickj{display:flex;gap:6px;flex:1;justify-content:flex-end}.seat .pickj select{max-width:220px;min-height:36px;font-size:14px}
+.hz-ef{border:1px solid var(--line);border-radius:12px;padding:6px 12px 2px;margin:0 0 10px}.hz-ef legend{font-weight:700;color:var(--copper);padding:0 6px}

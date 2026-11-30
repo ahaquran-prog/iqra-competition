@@ -512,6 +512,10 @@ function client(base) {
     ok('بنك المقرر يعرض مقاطعه', bk.items.length === 4 && bk.items.some((i) => i.note === 'من بداية الربع'));
     r = await admin('POST', '/api/admin/bank', { stage: 'semi', curriculumId: bk.id, surah: 'يس', ayahFrom: 1, ayahTo: 12 });
     ok('إضافة مقطع مكرر يدويًا مرفوضة', r.status === 400);
+    { const it = bk.items.find((i) => i.surah === 36 && i.ayahFrom === 1);
+      ok('تعديل مقطع في البنك', (await admin('PUT', '/api/admin/bank/' + it.id, { surah: 36, ayahFrom: 1, ayahTo: 13, note: 'معدّل' })).status === 200 && (await admin('GET', '/api/admin/bank?stage=semi')).data.curricula.find((c) => c.id === bk.id).items.some((i) => i.ayahTo === 13 && i.note === 'معدّل'));
+      ok('تعديل مقطع إلى مقطع موجود مرفوض', (await admin('PUT', '/api/admin/bank/' + it.id, { surah: bk.items.find((i) => i.id !== it.id).surah, ayahFrom: bk.items.find((i) => i.id !== it.id).ayahFrom, ayahTo: bk.items.find((i) => i.id !== it.id).ayahTo })).status === 400);
+      await admin('PUT', '/api/admin/bank/' + it.id, { surah: 36, ayahFrom: 1, ayahTo: 12, note: it.note }); }
     r = await admin('GET', '/api/admin/bank.xlsx?stage=semi');
     const bx = X.read(r.data);
     ok('تنزيل البنك ملف Excel يصلح نموذجًا للاستيراد', r.status === 200 && bx[0][0] === 'المسار' && bx.filter((x) => x[0] === 'تدوير' && x[1] === 'اليافعون').length === 4 && bx.some((x) => x[1] === 'البراعم' || x[1] === 'الشباب'));
@@ -724,8 +728,13 @@ function client(base) {
     ok('انتهاء الوقت يرسل المحاولة آليًا ويمنع الإجابة', r.data.status === 'submitted' && r.data.auto);
     r = await chiefM('PUT', `/api/questions/${tq}`, { type: 'tf', text: 'تعديل', correct: 1 });
     ok('السؤال الذي ظهر في محاولة لا يُعدَّل', r.status === 403 || r.status === 409);
-    r = await admin('PUT', `/api/questions/${tq}`, { type: 'tf', text: 'تعديل', correct: 1 });
-    ok('السؤال الذي ظهر في محاولة لا يُعدَّل حتى من الإدارة', r.status === 409);
+    ok('تصحيح سؤال ظهر للمتسابقين يتطلب سببًا', (await admin('PUT', `/api/questions/${tq}`, { type: 'tf', text: 'سورة ق مكية', correct: 1 })).status === 400);
+    ok('ولا يتغير نوعه', (await admin('PUT', `/api/questions/${tq}`, { type: 'mcq', text: 'x', options: ['أ', 'ب', 'ج'], correct: 1, reason: 'خطأ' })).status === 400);
+    db.prepare('UPDATE test_attempts SET answers=? WHERE test_id=?').run(JSON.stringify({ [tq]: { c: 1 } }), T2.id); // المتسابق أجاب «خطأ»
+    const sc0 = db.prepare('SELECT score FROM test_attempts WHERE test_id=?').get(T2.id).score;
+    r = await admin('PUT', `/api/questions/${tq}`, { type: 'tf', text: 'سورة ق مكية', correct: 1, points: 1, reason: 'مفتاح الإجابة أُدخل خطأ' });
+    const sc1 = db.prepare('SELECT score FROM test_attempts WHERE test_id=?').get(T2.id).score;
+    ok('الإدارة العليا تصحح سؤالًا ظهر للمتسابقين فتُعاد درجات المحاولات', r.status === 200 && r.data.regraded === 1 && sc0 === 0 && sc1 > 0 && db.prepare("SELECT 1 FROM audit WHERE entity='question' AND action='correct'").get());
     r = await chiefM('GET', '/api/results?stage=prelim&branch=tilawa');
     ok('كشف التلاوة يُظهر تقديم اختبار تفسير المقطع', r.data.groups.find((g) => g.name.includes('تدوير')).ranked.some((x) => x.tafsir === 'done'));
 
@@ -979,6 +988,15 @@ function client(base) {
         const bad = xrows.map((x) => x.slice()); bad[1][8] = 999;
         r = await admin('POST', '/api/admin/hifz/import', { file: { name: 'h.xlsx', data: Buffer.from(require('../lib/xlsx').write([{ name: 's', rows: bad }])).toString('base64') } });
         ok('ملف فيه آية خارج السورة يُرفض كله', r.status === 400 && db.prepare('SELECT COUNT(*) n FROM hifz_models WHERE active=1').get().n === 480);
+        { const lv = H.liveDraw(trow.entry_id, 'prelim'), mid = db.prepare('SELECT id FROM hifz_models WHERE curriculum_id=(SELECT curriculum_id FROM hifz_models WHERE id=?) AND stage=? AND active=1 ORDER BY model_no LIMIT 1').get(lv.model_id, 'prelim').id;
+          db.prepare('UPDATE hifz_draws SET model_id=? WHERE id=?').run(mid, lv.id); // متسابق اختير له نموذج فعّال
+          const mv2 = (await admin('GET', '/api/admin/hifz/models/' + mid)).data;
+          const raw2 = mv2.raw.map((p, i) => (i === 0 ? { ...p, meaning: p.meaning + ' (مصحَّح)' } : p));
+          r = await admin('PUT', '/api/admin/hifz/models/' + mid, { parts: raw2 });
+          const nw = db.prepare('SELECT * FROM hifz_models WHERE id=?').get(r.data.id);
+          ok('تعديل نموذج سبق اختياره: نسخة جديدة بالرقم نفسه، ويبقى السابق عند من اختير له', r.status === 200 && r.data.id !== mid && nw.model_no === mv2.no && nw.active === 1 && db.prepare('SELECT active FROM hifz_models WHERE id=?').get(mid).active === 0 && H.liveDraw(trow.entry_id, 'prelim').model_id === mid);
+          ok('رئيس التحكيم يطّلع ولا يعدّل النماذج', (await chiefM('PUT', '/api/admin/hifz/models/' + r.data.id, { parts: raw2 })).status === 403);
+          ok('تعديل نموذج بمقطع خارج المصحف مرفوض', (await admin('PUT', '/api/admin/hifz/models/' + r.data.id, { parts: [{ ...raw2[0], toAyah: 999 }] })).status === 400); }
       }
       ok('الحذف يتطلب عبارة التأكيد', (await admin('POST', '/api/admin/trial/clear', { confirm: 'نعم' })).status === 400);
       const cl = await admin('POST', '/api/admin/trial/clear', { confirm: 'حذف بيانات التجربة' });

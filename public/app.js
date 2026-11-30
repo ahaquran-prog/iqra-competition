@@ -1046,7 +1046,7 @@ async function testAdmin() {
   const top = me.role === 'top', review = ['top', 'chief'].includes(me.role);
   const [det, res] = await Promise.all([review ? api('/tests/' + S.testId) : Promise.resolve(null), api(`/tests/${S.testId}/results`)]);
   const t = res.test;
-  const qs = det ? det.questions : [];
+  const qs = det ? det.questions : []; S.qs = qs;
   return `<div class="head"><div><h1>${esc(t.title)}</h1><p>${esc(t.kindName)} · ${esc(t.curriculum)}</p></div><div class="acts"><button class="btn" data-act="t-back">كل الاختبارات</button></div></div>
   ${top ? `<details class="blk" ${t.status === 'draft' ? 'open' : ''}><summary>إعداد الاختبار</summary><form data-form="test" data-id="${t.id}"><p class="err" hidden></p>
     <div class="row2"><div class="field"><label for="t-title">العنوان</label><input id="t-title" value="${esc(t.title)}" required></div><div class="field"><label for="t-ref">الكتاب المرجعي ونسخته</label><input id="t-ref" value="${esc(t.reference)}"></div></div>
@@ -1062,7 +1062,7 @@ async function testAdmin() {
       <div class="field"><label class="check"><input type="checkbox" id="tb-a"> اعتماد الأسئلة مباشرة</label><small>دون ذلك تنتظر مراجعة رئيس التحكيم.</small></div></div>
       <button class="btn pri" type="submit">رفع الملف</button></form></details>` : ''}
     ${qs.length ? `<ol class="bank">${qs.map((q) => `<li><p><b>${esc(q.text)}</b> <span class="note">(${q.type === 'tf' ? 'صح أو خطأ' : 'اختيار من متعدد'})${q.source ? ' · ' + esc(q.source) : ''}</span></p><ul>${q.options.map((o, k) => `<li class="${k === q.correct ? 'right' : ''}">${esc(o)}${k === q.correct ? ' ✓' : ''}</li>`).join('')}</ul>
-      <div class="acts"><span class="tag ${q.status === 'approved' ? 'ok' : 'warn'}">${q.status === 'approved' ? 'معتمد' : 'بانتظار المراجعة'}</span>${q.used ? '<span class="tag">ظهر في محاولة</span>' : `<button class="btn sm ${q.status === 'approved' ? '' : 'okb'}" data-act="q-review" data-id="${q.id}" data-v="${q.status === 'approved' ? 0 : 1}">${q.status === 'approved' ? 'سحب الاعتماد' : 'اعتماد'}</button>${top ? `<button class="btn sm badb" data-act="q-del" data-id="${q.id}">حذف</button>` : ''}`}</div></li>`).join('')}</ol>` : '<p class="note">لا توجد أسئلة بعد.</p>'}
+      <div class="acts"><span class="tag ${q.status === 'approved' ? 'ok' : 'warn'}">${q.status === 'approved' ? 'معتمد' : 'بانتظار المراجعة'}</span>${top ? `<button class="btn sm" data-act="q-edit" data-id="${q.id}">${q.used ? 'تصحيح' : 'تعديل'}</button>` : ''}${q.used ? '<span class="tag">ظهر في محاولة</span>' : `<button class="btn sm ${q.status === 'approved' ? '' : 'okb'}" data-act="q-review" data-id="${q.id}" data-v="${q.status === 'approved' ? 0 : 1}">${q.status === 'approved' ? 'سحب الاعتماد' : 'اعتماد'}</button>${top ? `<button class="btn sm badb" data-act="q-del" data-id="${q.id}">حذف</button>` : ''}`}</div></li>`).join('')}</ol>` : '<p class="note">لا توجد أسئلة بعد.</p>'}
     ${top ? `<details class="blk"><summary>إضافة سؤال</summary><form data-form="question" data-id="${t.id}"><p class="err" hidden></p>
       <div class="row3"><div class="field"><label for="qn-t">النوع</label><select id="qn-t">${opts([['mcq', 'اختيار من متعدد'], ['tf', 'صح أو خطأ']], 'mcq')}</select></div><div class="field"><label for="qn-p">الدرجة</label><input id="qn-p" inputmode="decimal" value="1"></div><div class="field"><label for="qn-c">رقم الإجابة الصحيحة</label><input id="qn-c" inputmode="numeric" value="1"><small>في صح أو خطأ: 1 = صح، 2 = خطأ.</small></div></div>
       <div class="field"><label for="qn-x">نص السؤال</label><textarea id="qn-x" required></textarea></div><div class="field"><label for="qn-o">الخيارات (خيار في كل سطر)</label><textarea id="qn-o"></textarea></div><div class="field"><label for="qn-s">المصدر العلمي</label><input id="qn-s"></div><button class="btn pri" type="submit">إضافة</button></form></details>
@@ -1238,7 +1238,7 @@ async function vDays() {
 // ---------- قرعة المقاطع: البنك والمتابعة ----------
 async function vDraws() {
   const st = S.dst = S.dst || 'semi';
-  const [b, d] = await Promise.all([api('/admin/bank?stage=' + st), api('/admin/draws?stage=' + st)]);
+  const [b, d] = await Promise.all([api('/admin/bank?stage=' + st), api('/admin/draws?stage=' + st)]); S.bk = b;
   S.bank = b; S.drw = d;
   const stN = st === 'semi' ? 'قبل النهائي' : 'النهائي';
   const tags = { none: '', pending: 'warn', approved: 'ok' };
@@ -1249,7 +1249,7 @@ async function vDraws() {
     ${b.curricula.map((c) => { const short = c.capacity.filter((x) => x.qualified && x.items < x.need); return `<details class="bank"><summary><b>${esc(c.name)}</b> <span class="tag ${!c.items.length ? '' : short.length ? 'warn' : 'ok'}">${c.items.length} ${c.items.length === 1 ? 'مقطع' : 'مقاطع'}</span>
       ${c.capacity.filter((x) => x.qualified || x.taken).map((x) => `<small class="note">${esc(x.sectionName)}: ${x.qualified} متأهل يحتاجون ${x.need} · ظهر منها ${x.taken} · المتاح ${x.free}</small>`).join(' ')}
       ${short.length ? `<span class="tag bad">البنك لا يكفي ${short.map((x) => esc(x.sectionName)).join(' و')}</span>` : ''}</summary>
-      ${c.items.length ? `<ul class="matlist">${c.items.map((i) => `<li><div><b>${esc(i.label)}</b>${i.note ? `<small class="note">${esc(i.note)}</small>` : ''}<small class="note">سُحب ${i.drawn} مرة</small></div>${b.canEdit ? `<div class="acts"><button class="btn sm badb" data-act="bk-del" data-id="${i.id}">حذف</button></div>` : ''}</li>`).join('')}</ul>` : '<p class="note">لا مقاطع بعد. من تأهل في هذا المقرر لا يرى القرعة حتى تُضاف مقاطع.</p>'}</details>`; }).join('')}
+      ${c.items.length ? `<ul class="matlist">${c.items.map((i) => `<li><div><b>${esc(i.label)}</b>${i.note ? `<small class="note">${esc(i.note)}</small>` : ''}<small class="note">سُحب ${i.drawn} مرة</small></div>${b.canEdit ? `<div class="acts"><button class="btn sm" data-act="bk-edit" data-id="${i.id}">تعديل</button><button class="btn sm badb" data-act="bk-del" data-id="${i.id}">حذف</button></div>` : ''}</li>`).join('')}</ul>` : '<p class="note">لا مقاطع بعد. من تأهل في هذا المقرر لا يرى القرعة حتى تُضاف مقاطع.</p>'}</details>`; }).join('')}
     <p class="note">المقطع الذي يظهر لمتسابق لا يظهر لغيره في القسم نفسه، فيلزم لكل مقرر ثلاثة مقاطع لكل متأهل على الأقل (مثلًا 5 متأهلين يحتاجون 15 مقطعًا). إعادة قرعة متسابق تعيد مقاطعه إلى البنك. حذف مقطع سبق سحبه لا يغيّره عند من سحبه.</p>
     ${b.canEdit ? `<div class="grid2"><form data-form="bank-add"><h3>إضافة مقطع</h3><p class="err" hidden></p>
       <div class="field"><label for="bk-c">المسار والفئة</label><select id="bk-c" required>${opts(b.curricula.map((c) => [c.id, c.name]), '', 'اختر')}</select></div>
@@ -1489,7 +1489,31 @@ document.addEventListener('click', async (e) => {
       try { const r = await api(`/tickets/${id}/hifz-draw`, { method: 'POST' }); toast(`${r.already ? 'اختير سابقًا' : 'اختير'} النموذج ${r.modelNo}، وظهرت مقاطعه للمحكمين. ابدأ الاختبار.`); await repaint(); }
       catch (err) { toast(err.message); await repaint(); } finally { busy = false; }
     }
-    else if (a === 'hz-view') { const m = await api('/admin/hifz/models/' + id); modal(`النموذج ${m.no} · ${m.curriculum} · ${m.stageName}`, hifzPanel(m.parts) + '<div class="acts"><button class="btn" data-act="close">إغلاق</button></div>', 'wide'); }
+    else if (a === 'hz-view') { const m = await api('/admin/hifz/models/' + id); S.hzm = m; modal(`النموذج ${m.no} · ${m.curriculum} · ${m.stageName}`, hifzPanel(m.parts) + `<div class="acts">${m.canEdit ? `<button class="btn pri" data-act="hz-edit" data-id="${m.id}">تعديل النموذج</button>` : ''}<button class="btn" data-act="close">إغلاق</button></div>`, 'wide'); }
+    else if (a === 'hz-edit') { const m = S.hzm, sl = (sel, v) => `<select id="${sel}">${opts(m.surahs, v)}</select>`;
+      modal(`تعديل النموذج ${m.no} · ${m.curriculum} · ${m.stageName}`, `<form data-form="hz-model" data-id="${m.id}"><p class="err" hidden></p>
+        <p class="note">إن سبق اختيار هذا النموذج لمتسابق يُحفظ التعديل نسخة جديدة بالرقم نفسه، ويبقى السابق كما ظهر لمن اختير له.</p>
+        ${m.raw.map((p, i) => `<fieldset class="hz-ef"><legend>المقطع ${i + 1}</legend>
+          <div class="row3"><div class="field"><label for="hm-fs-${i}">من سورة</label>${sl('hm-fs-' + i, p.fromSurah)}</div><div class="field"><label for="hm-fa-${i}">من آية</label><input id="hm-fa-${i}" inputmode="numeric" value="${p.fromAyah}" required></div><div class="field"><label for="hm-ts-${i}">إلى سورة</label>${sl('hm-ts-' + i, p.toSurah)}</div></div>
+          <div class="row3"><div class="field"><label for="hm-ta-${i}">إلى آية</label><input id="hm-ta-${i}" inputmode="numeric" value="${p.toAyah}" required></div><div class="field"><label for="hm-w-${i}">المفردة</label><input id="hm-w-${i}" value="${esc(p.word)}" required></div><div class="field"><label for="hm-wa-${i}">آية المفردة</label><input id="hm-wa-${i}" inputmode="numeric" value="${p.wordAyah}"><small>في سورة بداية المقطع، أو اختر سورتها:</small>${sl('hm-ws-' + i, p.wordSurah || p.fromSurah)}</div></div>
+          <div class="row2"><div class="field"><label for="hm-m-${i}">المعنى</label><input id="hm-m-${i}" value="${esc(p.meaning)}" required></div><div class="field"><label for="hm-bp-${i}">صفحة الكتاب</label><input id="hm-bp-${i}" inputmode="numeric" value="${p.bookPage}"></div></div></fieldset>`).join('')}
+        <div class="acts"><button class="btn pri" type="submit">حفظ التعديل</button><button class="btn" type="button" data-act="close">إلغاء</button></div></form>`, 'wide'); }
+    else if (a === 'q-edit') { const q = S.qs.find((x) => x.id === +id);
+      modal(q.used ? 'تصحيح سؤال ظهر للمتسابقين' : 'تعديل السؤال', `<form data-form="q-edit" data-id="${q.id}"><p class="err" hidden></p>
+        ${q.used ? '<div class="banner warn">هذا السؤال ظهر في محاولات. يمكن تصحيح نصه وخياراته والإجابة الصحيحة والدرجة، دون تغيير نوعه أو عدد خياراته. تُعاد درجات المحاولات المرسلة التي فيها السؤال، ويُسجَّل التصحيح في سجل التدقيق.</div>' : '<p class="note">بعد التعديل يعود السؤال إلى «بانتظار المراجعة».</p>'}
+        <div class="row3"><div class="field"><label for="qe-t">النوع</label><select id="qe-t" ${q.used ? 'disabled' : ''}>${opts([['mcq', 'اختيار من متعدد'], ['tf', 'صح أو خطأ']], q.type)}</select></div><div class="field"><label for="qe-p">الدرجة</label><input id="qe-p" inputmode="decimal" value="${q.points}"></div><div class="field"><label for="qe-c">رقم الإجابة الصحيحة</label><input id="qe-c" inputmode="numeric" value="${q.correct + 1}"><small>في صح أو خطأ: 1 = صح، 2 = خطأ.</small></div></div>
+        <div class="field"><label for="qe-x">نص السؤال</label><textarea id="qe-x" required>${esc(q.text)}</textarea></div>
+        <div class="field"><label for="qe-o">الخيارات (خيار في كل سطر)</label><textarea id="qe-o" ${q.type === 'tf' ? 'disabled' : ''}>${esc(q.options.join('\n'))}</textarea></div>
+        <div class="field"><label for="qe-s">المصدر العلمي</label><input id="qe-s" value="${esc(q.source || '')}"></div>
+        ${q.used ? '<div class="field"><label for="qe-r">سبب التصحيح <span class="req">*</span></label><input id="qe-r" required></div>' : ''}
+        <div class="acts"><button class="btn pri" type="submit">${q.used ? 'حفظ التصحيح' : 'حفظ التعديل'}</button><button class="btn" type="button" data-act="close">إلغاء</button></div></form>`); }
+    else if (a === 'bk-edit') { const b2 = S.bk, it = b2.curricula.flatMap((c) => c.items).find((x) => x.id === +id);
+      modal('تعديل مقطع في البنك', `<form data-form="bk-edit" data-id="${id}"><p class="err" hidden></p>
+        ${it.drawn ? `<div class="banner warn">سُحب هذا المقطع ${it.drawn} مرة. يبقى كما هو عند من سحبه، ويُضاف المعدّل إلى البنك مكانه.</div>` : ''}
+        <div class="row3"><div class="field"><label for="be-s">السورة</label><select id="be-s" required>${opts(b2.surahs.map((x) => [x.n, `${x.n}. ${x.name} (${x.ayat})`]), it.surah)}</select></div>
+        <div class="field"><label for="be-f">من الآية</label><input id="be-f" inputmode="numeric" value="${it.ayahFrom}" required></div><div class="field"><label for="be-t">إلى الآية</label><input id="be-t" inputmode="numeric" value="${it.ayahTo}" required></div></div>
+        <div class="field"><label for="be-n">ملاحظة</label><input id="be-n" maxlength="200" value="${esc(it.note || '')}"></div>
+        <div class="acts"><button class="btn pri" type="submit">حفظ التعديل</button><button class="btn" type="button" data-act="close">إلغاء</button></div></form>`); }
     else if (a === 'hz-prepared') {
       if (b.dataset.sure !== '1' && b.dataset.mode === 'replace') { b.dataset.sure = '1'; return toast('الاستبدال يحذف النماذج الحالية للمقررات المطابقة (ويبقى ما اختير منها لمتسابقين). اضغط مرة أخرى للتأكيد.'); }
       const r = await api('/admin/hifz/prepared', { method: 'POST', body: { mode: b.dataset.mode || 'missing' } });
@@ -1606,6 +1630,20 @@ document.addEventListener('submit', async (e) => {
       if (val('bi-m') === 'replace' && f.dataset.sure !== '1') { f.dataset.sure = '1'; throw new Error('الاستبدال يحذف مقاطع البنك الحالية لهذه المرحلة (ويبقى ما سُحب منها عند من سحبه). اضغط «رفع الملف» مرة أخرى للتأكيد.'); }
       const r = await api('/admin/bank/import', { method: 'POST', body: { stage: S.dst, mode: val('bi-m'), file: { name: fl.name, data: await readB64(fl) } } });
       toast(`أُضيف ${r.added} مقطعًا${r.skipped ? `، وتُرك ${r.skipped} لأنها موجودة مسبقًا` : ''}${r.removed ? `، وأُزيل ${r.removed}` : ''}`); render();
+    }
+    else if (k === 'q-edit') {
+      const q = S.qs.find((x) => x.id === +f.dataset.id), type = q.used ? q.type : val('qe-t');
+      const r = await api('/questions/' + q.id, { method: 'PUT', body: { type, text: val('qe-x'), options: type === 'tf' ? ['صح', 'خطأ'] : val('qe-o').split('\n'), correct: (parseInt(val('qe-c'), 10) || 1) - 1, points: val('qe-p'), source: val('qe-s'), reason: q.used ? val('qe-r') : undefined } });
+      closeModal(); toast(q.used ? `صُحّح السؤال${r.regraded ? ` وأُعيدت درجات ${r.regraded} محاولة` : ''}` : 'عُدّل السؤال، وعاد إلى المراجعة'); render();
+    }
+    else if (k === 'bk-edit') {
+      await api('/admin/bank/' + f.dataset.id, { method: 'PUT', body: { surah: val('be-s'), ayahFrom: val('be-f'), ayahTo: val('be-t'), note: val('be-n') } });
+      closeModal(); toast('عُدّل المقطع'); render();
+    }
+    else if (k === 'hz-model') {
+      const parts = S.hzm.raw.map((_, i) => ({ fromSurah: val('hm-fs-' + i), fromAyah: val('hm-fa-' + i), toSurah: val('hm-ts-' + i), toAyah: val('hm-ta-' + i), word: val('hm-w-' + i), meaning: val('hm-m-' + i), wordAyah: val('hm-wa-' + i), wordSurah: val('hm-ws-' + i), bookPage: val('hm-bp-' + i) }));
+      await api('/admin/hifz/models/' + f.dataset.id, { method: 'PUT', body: { parts } });
+      closeModal(); toast('عُدّل النموذج'); render();
     }
     else if (k === 'hz-import') {
       const fl = $('#hz-f').files[0]; if (!fl) throw new Error('اختر الملف');
