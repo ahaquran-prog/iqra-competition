@@ -847,7 +847,7 @@ function fmCalc() {
     const PS = f.hifz && f.hifz.drawn && R.extra && R.extra.perSegment; let vocab = null, vocabAnswered = 0;
     if (PS) { const segs = d.segments.slice(0, R.segments); vocabAnswered = segs.filter((x) => x && typeof x[PS.k] === 'boolean').length;
       if (vocabAnswered === R.segments) { const ok = segs.filter((x) => x[PS.k] === true).length, sc = PS.scale[R.segments]; vocab = { correct: ok, of: R.segments, score: sc ? sc[ok] : Math.round((ok / R.segments) * R.extra.max * 2) / 2 }; } }
-    return { raw, base: R.base, groups: g, vocab, vocabAnswered };
+    return { raw, base: R.base, groups: g, vocab, vocabAnswered, vocabMissing: !!PS && vocabAnswered < R.segments };
   }
   if (R.kind === 'criteria') { let sum = 0, miss = 0; for (const c of R.criteria) { if (d[c.k] == null || d[c.k] === '') miss++; else sum += +d[c.k]; } const ded = R.deductions.reduce((a, x) => a + num(d.deductions[x.k]), 0); const min = (R.floor || 0) * R.base; return { raw: Math.max(min, sum - ded), base: R.base, sum, ded, miss, min, floored: !miss && sum - ded < min }; }
   const base = ((R.baseByStage || {})[f.stage] || R.base)[f.track]; let ded = 0;
@@ -897,7 +897,7 @@ function gradeForm() {
   <div class="field"><label for="fm-note">${R.key === 'tilawa_waqf' ? 'التقرير والملاحظات (مواضع الموارد)' : 'ملاحظات المحكم'}</label><textarea id="fm-note" data-fgn maxlength="2000" ${lock ? 'readonly' : ''}>${esc(d.note || '')}</textarea></div>
   <div class="total-bar"><span>درجتك في هذه الاستمارة</span><b>${n2(k.raw)}</b><span>من ${k.base}</span>${k.vocab ? `<span>· ${esc(R.extra.n)} ${n2(k.vocab.score)}</span>` : R.extra && !(f.hifz && f.hifz.drawn && R.extra.perSegment) && d[R.extra.k] != null && d[R.extra.k] !== '' ? `<span>· ${esc(R.extra.n)} ${d[R.extra.k]}</span>` : ''}</div>
   ${lock || !f.mine ? '' : `<label class="check"><input type="checkbox" id="fm-ok">راجعت الاستمارة، وأرغب في إرسالها (لا تُعدَّل بعد الإرسال)</label>
-  <div class="acts"><button class="btn" data-act="fm-save">حفظ مسودة</button><button class="btn pri" data-act="fm-submit">إرسال التقييم</button>${f.dirty ? '<span class="tag warn">تعديلات غير محفوظة</span>' : f.version ? '<span class="tag ok">محفوظ على الخادم</span>' : ''}</div>`}</div>`;
+  <div class="acts"><button class="btn" data-act="fm-save">حفظ مسودة</button>${k.vocabMissing ? `<button class="btn pri" data-act="fm-submit" disabled>إرسال التقييم</button><span class="tag warn">حدّد جواب المفردة في كل المقاطع (${k.vocabAnswered} من ${R.segments})</span>` : '<button class="btn pri" data-act="fm-submit">إرسال التقييم</button>'}${f.dirty ? '<span class="tag warn">تعديلات غير محفوظة</span>' : f.version ? '<span class="tag ok">محفوظ على الخادم</span>' : ''}</div>`}</div>`;
 }
 function fmSet(path, v) {
   const f = S.fm, [t, a, b2] = path.split('.');
@@ -1402,6 +1402,7 @@ document.addEventListener('click', async (e) => {
     else if (a === 'fm-big') { S.fm.big = !S.fm.big; fmPaint(); }
     else if (a === 'fm-save' || a === 'fm-submit') {
       if (busy) return;
+      if (a === 'fm-submit' && fmCalc().vocabMissing) return showErr($('#view .err'), new Error('حدّد جواب المفردة (صحيحة أو خاطئة) في كل المقاطع قبل الإرسال'));
       if (a === 'fm-submit' && !($('#fm-ok') || {}).checked) return showErr($('#view .err'), new Error('أكّد مراجعة الاستمارة قبل الإرسال'));
       busy = true; try { await fmSave(a === 'fm-submit'); } catch (err) { showErr($('#view .err'), err); } finally { busy = false; }
     }

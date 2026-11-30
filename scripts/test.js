@@ -936,6 +936,8 @@ function client(base) {
         { const ans = (a3) => ({ segments: a3.map((v) => ({ vocab_ok: v })) });
           ok('المفردات بعد كل مقطع: صفر صحيح = 0، وواحد = 4، واثنان = 7، وثلاثة = 10', [[false, false, false], [true, false, false], [true, true, false], [true, true, true]].map((x) => RBx.compute('hifz_quality', ans(x), { segments: 3 }, true).extra).join() === '0,4,7,10');
           ok('أربعة مقاطع: 0 و3 و5 و8 و10', [0, 1, 2, 3, 4].map((n) => RBx.compute('hifz_quality', { segments: [0, 1, 2, 3].map((i) => ({ vocab_ok: i < n })) }, { segments: 4 }, true).extra).join() === '0,3,5,8,10');
+          ok('مع النموذج: جواب المفردات إلزامي ولا يُقبل الاختيار الإجمالي بدلًا منه', RBx.compute('hifz_quality', { segments: [{}, {}, {}], vocab: 10 }, { segments: 3, perSegment: true }, true).errors.some((e) => e.includes('جواب المفردة')) && RBx.compute('hifz_quality', { segments: [{}, {}, {}], vocab: 10 }, { segments: 3, perSegment: true }).extra === null);
+          ok('الخادم يرفض إرسال استمارة الحفظ دون أجوبة المفردات', (await jq1('PUT', '/api/judge/form/' + tid, { data: { segments: [{}, {}, {}], vocab: 10 }, submit: true })).status === 400);
           ok('لا يُرسل التقييم قبل رصد جواب كل المفردات', RBx.compute('hifz_quality', { segments: [{ vocab_ok: true }, { vocab_ok: true }, {}] }, { segments: 3 }, true).errors.some((e) => e.includes('جواب المفردة')));
           const sv = await jq1('PUT', '/api/judge/form/' + tid, { data: { segments: [{ haraka_t: 1, vocab_ok: true }, { vocab_ok: false }, { kalima_t: 2, vocab_ok: true }] } });
           ok('المحكم يرصد تقييم كل مقطع وجواب مفردته، وتُحسب المفردات 7', sv.status === 200 && sv.data.evaluation.raw === 66 && sv.data.evaluation.extra === 7, sv.data); }
