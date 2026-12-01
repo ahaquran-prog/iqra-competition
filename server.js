@@ -39,7 +39,7 @@ app.use('/api', auth.csrf);
 app.use('/api', (req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
 
 // ---------- أدوات ----------
-const publicUser = (u) => ({ id: u.id, login: u.login, name: u.name, phone: u.phone, email: u.email, role: u.role, roleName: ROLES[u.role], section: u.section, sectionName: SECTIONS[u.section] || (u.role === 'top' ? 'القسمان' : ''), specialty: u.specialty, active: !!u.active, mustChange: !!u.must_change, createdAt: u.created_at, lastLogin: u.last_login });
+const publicUser = (u) => ({ id: u.id, login: u.login, name: u.name, phone: u.phone, email: u.email, role: u.role, roleName: ROLES[u.role], section: u.section, sectionName: SECTIONS[u.section] || (['top', 'chief'].includes(u.role) ? 'القسمان' : ''), specialty: u.specialty, active: !!u.active, mustChange: !!u.must_change, createdAt: u.created_at, lastLogin: u.last_login });
 const compJson = (c) => ({ id: c.id, name: c.name, number: c.number, year: c.year, regOpen: c.reg_open, regClose: c.reg_close, editClose: c.edit_close, status: c.status, statusName: COMP_ST[c.status], minBirthYear: c.min_birth_year, notes: c.notes, state: R.regState(c) });
 
 // ---------- عام ----------
@@ -504,7 +504,8 @@ function staffFields(b, partial) {
   return f;
 }
 function checkStaff(f) {
-  if (f.role === 'top') { f.section = ''; } else if (!f.section) throw new Bad('حدد القسم الذي يعمل فيه الحساب (رجال أو نساء)');
+  if (f.role === 'top') { f.section = ''; } else if (!f.section && f.role !== 'chief') throw new Bad('حدد القسم الذي يعمل فيه الحساب (رجال أو نساء)');
+  // رئيس لجنة التحكيم: قسم واحد، أو «القسمان» (بلا قسم) ليشرف على الرجال والنساء معًا
   if (f.role !== 'judge') f.specialty = '';
   // التخصص في الحساب اختياري: هو المقعد المقترح، والمقعد الفعلي يُحدَّد عند التكليف في كل لجنة
 }

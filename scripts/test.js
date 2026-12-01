@@ -115,6 +115,13 @@ function client(base) {
     ok('رئيس التحكيم لا يصحح بيانات التسجيل', r.status === 403);
     r = await chiefM('GET', '/api/registrations.csv');
     ok('رئيس التحكيم لا يصدّر', r.status === 403);
+    { const chiefB = await mk('chief.b', 'chief', '');
+      const me = (await chiefB('GET', '/api/me')).data;
+      const all = (await chiefB('GET', '/api/registrations')).data, onlyF = (await chiefB('GET', '/api/registrations?section=F')).data, mOnly = (await chiefM('GET', '/api/registrations?section=F')).data;
+      ok('رئيس التحكيم للقسمين: يرى الرجال والنساء ويصفّي بالقسم', all.rows.some((x) => x.section === 'F') && all.rows.some((x) => x.section === 'M') && onlyF.rows.length && onlyF.rows.every((x) => x.section === 'F'), { me, n: all.rows.length });
+      ok('رئيس التحكيم لقسم واحد يبقى في قسمه مهما طلب', mOnly.rows.every((x) => x.section === 'M'));
+      ok('رئيس التحكيم للقسمين يرى سجل النساء ولا يصححه', (await chiefB('GET', '/api/registrations/' + saraReg)).status === 200 && (await chiefB('POST', `/api/registrations/${saraReg}/correct`, { birthYear: 2014 })).status === 403);
+      ok('حساب التنفيذية ما زال يتطلب القسم', (await admin('POST', '/api/users', { login: 'exec.x', name: 'س', role: 'exec' })).status === 400); }
     r = await execM('GET', '/api/admin/competition');
     ok('التنفيذية لا تفتح إعداد الدورة', r.status === 403);
     r = await execM('GET', '/api/users');
