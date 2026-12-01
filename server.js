@@ -40,7 +40,7 @@ app.use('/api', (req, res, next) => { res.setHeader('Cache-Control', 'no-store')
 
 // ---------- أدوات ----------
 const publicUser = (u) => ({ id: u.id, login: u.login, name: u.name, phone: u.phone, email: u.email, role: u.role, roleName: ROLES[u.role], section: u.section, sectionName: SECTIONS[u.section] || (['top', 'chief'].includes(u.role) ? 'القسمان' : ''), specialty: u.specialty, active: !!u.active, mustChange: !!u.must_change, createdAt: u.created_at, lastLogin: u.last_login });
-const compJson = (c) => ({ id: c.id, name: c.name, number: c.number, year: c.year, regOpen: c.reg_open, regClose: c.reg_close, editClose: c.edit_close, status: c.status, statusName: COMP_ST[c.status], minBirthYear: c.min_birth_year, notes: c.notes, state: R.regState(c) });
+const compJson = (c) => ({ id: c.id, name: c.name, number: c.number, year: c.year, regOpen: c.reg_open, regClose: c.reg_close, editClose: c.edit_close, status: c.status, statusName: COMP_ST[c.status], minBirthYear: c.min_birth_year, notes: c.notes, state: R.regState(c), regCloseAt: R.endOfDay(c.reg_close) });
 
 // ---------- عام ----------
 app.get('/api/health', (req, res) => { try { db.prepare('SELECT 1').get(); res.json({ ok: true }); } catch (e) { res.status(503).json({ ok: false }); } });
@@ -52,6 +52,7 @@ app.get('/api/public', wrap(() => {
   if (!c) return { competition: null };
   const cats = R.categoriesOf(c.id);
   return {
+    now: Date.now(),
     competition: compJson(c),
     branches: R.branchesOf(c.id).map((b) => ({ code: b.code, name: b.name, intro: b.intro, conditions: b.conditions, stages: b.stages, registrable: !!b.registrable })),
     categories: cats.map((x) => ({ id: x.id, name: x.name, fromYear: x.from_year, toYear: x.to_year, branches: x.branches })),

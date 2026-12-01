@@ -147,7 +147,7 @@ function wordmark(c, big) {
 function shell() {
   const br = $('#brand'); if (br && !br.dataset.done && pub) { br.innerHTML = `<span class="emb">${LOGO}</span>${wordmark(pub.competition)}`; br.dataset.done = '1'; }
   $('#nav').innerHTML = navFor().map(([k, n]) => `<a href="#${k}" ${k === view ? 'aria-current="page"' : ''}>${n}</a>`).join('');
-  renderTabs(); document.body.classList.toggle('authed', !!me);
+  renderTabs(); document.body.classList.toggle('authed', !!me); tickRegCd();
   $('#who').innerHTML = me ? `${me.role !== 'screen' ? `<a class="bell" href="#inbox" aria-label="الإشعارات${S.unread ? ': ' + S.unread + ' غير مقروءة' : ''}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>${S.unread ? `<b>${S.unread > 99 ? '99+' : S.unread}</b>` : ''}</a>` : ''}<span class="chip">${esc(me.name)} · <b>${esc(me.roleName)}</b>${me.sectionName && me.role !== 'contestant' ? ' · ' + esc(me.sectionName) : ''}</span><button class="btn sm ghost" data-act="logout">خروج</button>`
     : `<a class="btn sm gold" href="#login">تسجيل الدخول</a>`;
 }
@@ -179,7 +179,24 @@ const stTag = (s, n) => `<span class="tag ${ST_TAG[s] || ''}">${esc(n || meta.re
 const opts = (arr, sel, ph) => (ph !== undefined ? `<option value="">${esc(ph)}</option>` : '') + arr.map(([v, n]) => `<option value="${esc(v)}" ${String(v) === String(sel) ? 'selected' : ''}>${esc(n)}</option>`).join('');
 const catName = (id) => (pub.categories.find((c) => c.id === id) || {}).name || '';
 const entryChips = (es) => `<span class="chips">${es.filter((e) => e.status === 'active').map((e) => `<span class="tag plum">${esc(e.branchName)}${e.trackName ? ' · ' + esc(e.trackName) : ''}</span>`).join('')}</span>`;
-async function refreshPublic() { pub = await api('/public'); }
+async function refreshPublic() { pub = await api('/public'); syncClock(); }
+// عداد انتهاء التسجيل: يظهر للجميع ما دام التسجيل مفتوحًا وله موعد إغلاق (عدا شاشة الانتظار)
+let skew = 0, cdT = null;
+function syncClock() { if (pub && pub.now) skew = pub.now - Date.now(); tickRegCd(); }
+function tickRegCd() {
+  const el = $('#regcd'); if (!el) return;
+  const c = pub && pub.competition, end = c && c.regCloseAt;
+  const left = end ? end - (Date.now() + skew) : 0;
+  const show = !!(c && c.state && c.state.open && end && left > 0 && !(me && me.role === 'screen') && view !== 'screen');
+  el.hidden = !show; document.body.classList.toggle('has-cd', show);
+  if (!show) { if (c && c.state && c.state.open && end && left <= 0 && !tickRegCd.done) { tickRegCd.done = 1; refreshPublic().then(render).catch(() => {}); } return; }
+  const s = Math.floor(left / 1000), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
+  const u = (n, w) => `<span class="cd-u"><b>${String(n).padStart(2, '0')}</b><small>${w}</small></span>`;
+  const html = `<span class="cd-l">ينتهي التسجيل بعد</span><span class="cd-v">${u(d, 'يوم')}${u(h, 'ساعة')}${u(m, 'دقيقة')}${u(x, 'ثانية')}</span><span class="cd-d">${esc(dateLabel(c.regClose))}</span>`;
+  if (el.innerHTML !== html) el.innerHTML = html;
+  el.classList.toggle('soon', left < 3 * 86400000);
+}
+cdT = setInterval(tickRegCd, 1000);
 
 // ---------- تعريف المسابقة ----------
 function vHome() {
@@ -1759,12 +1776,12 @@ document.addEventListener('submit', async (e) => {
 });
 
 // إعادة قراءة الحساب بعد الدخول من خارج الواجهة (تستخدمه النسخة التجريبية)
-window.__iqraRefresh = async () => { S.unread = 0; setTimeout(pollUnread, 500); closeModal(); S.wz = null; S.fm = null; stopPoll(); try { me = (await api('/me')).user; } catch { me = null; } pub = await api('/public'); if (location.hash.slice(1) === homeOf()) route(); else go(homeOf()); };
+window.__iqraRefresh = async () => { S.unread = 0; setTimeout(pollUnread, 500); closeModal(); S.wz = null; S.fm = null; stopPoll(); try { me = (await api('/me')).user; } catch { me = null; } await refreshPublic(); if (location.hash.slice(1) === homeOf()) route(); else go(homeOf()); };
 
 // ---------- البدء ----------
 (async () => {
   try {
-    [meta, pub] = await Promise.all([api('/meta'), api('/public')]);
+    [meta, pub] = await Promise.all([api('/meta'), api('/public')]); syncClock();
     $('#org').textContent = meta.org;
     try { me = (await api('/me')).user; } catch { me = null; }
     pollUnread();

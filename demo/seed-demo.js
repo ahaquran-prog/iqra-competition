@@ -90,6 +90,12 @@ function client(base) {
   await mgr.F('POST', '/api/sessions', { stage: 'prelim', branch: '', startsAt: day(0, 16), days: 3, endTime: '20:00', location: 'مقر جمعية اقرأ — قسم النساء' });
   // اللجان: تكليف المحكمين والمنسق، ثم حضور معظم المقبولين وبعض النداءات
   const adm = client(base); await adm('POST', '/api/login', { login: 'admin', password: PASS });
+  { // موعد إغلاق التسجيل بعد أسبوعين من تجهيز النسخة التجريبية (لعرض عداد انتهاء التسجيل)
+    const cc = (await adm('GET', '/api/admin/competition')).competition;
+    const close = new Date(Date.now() + 14 * 864e5).toISOString().slice(0, 10);
+    const r = await adm('PUT', '/api/admin/competition', { name: cc.name, number: cc.number, year: cc.year, regOpen: cc.regOpen, regClose: close, editClose: cc.editClose, status: cc.status, minBirthYear: cc.minBirthYear, notes: cc.notes });
+    if (!r.competition) throw new Error('تعذر ضبط موعد إغلاق التسجيل: ' + JSON.stringify(r));
+  }
   const uid = (l) => db.prepare('SELECT id FROM users WHERE login=?').get(l).id;
   const cms = (await mgr.M('GET', '/api/committees')).committees;
   const hifzY = cms.find((c) => c.name === 'الحفظ: اليافعون');

@@ -593,3 +593,17 @@ dialog.wide{max-width:min(980px,96vw);width:96vw}
 .seat.empty .sp{color:var(--mute)}
 .seat .pickj{display:flex;gap:6px;flex:1;justify-content:flex-end}.seat .pickj select{max-width:220px;min-height:36px;font-size:14px}
 .hz-ef{border:1px solid var(--line);border-radius:12px;padding:6px 12px 2px;margin:0 0 10px}.hz-ef legend{font-weight:700;color:var(--copper);padding:0 6px}
+
+/* عداد انتهاء التسجيل */
+.regcd{position:sticky;top:var(--hh,64px);z-index:19;display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;padding:7px 14px;background:linear-gradient(90deg,var(--plum),var(--plum2) 50%,var(--plum));color:#fff;border-bottom:2px solid var(--gold);font-size:.92rem}
+.regcd[hidden]{display:none}
+.regcd .cd-l{font-weight:700;color:#F1E3C4}
+.regcd .cd-v{display:flex;gap:6px;direction:rtl}
+.regcd .cd-u{display:flex;flex-direction:column;align-items:center;min-width:46px;padding:3px 6px;border-radius:8px;background:rgba(255,255,255,.1);border:1px solid rgba(189,154,95,.55);line-height:1.1}
+.regcd .cd-u b{font-size:1.15rem;font-variant-numeric:tabular-nums;letter-spacing:.5px}
+.regcd .cd-u small{font-size:.68rem;opacity:.85}
+.regcd .cd-d{font-size:.8rem;opacity:.85}
+.regcd.soon{background:linear-gradient(90deg,#6b2a2a,#8f3b2b 50%,#6b2a2a)}
+.regcd.soon .cd-l::before{content:'⏳ '}
+@media (max-width:640px){.regcd{gap:8px;padding:6px 8px;font-size:.82rem}.regcd .cd-d{display:none}.regcd .cd-u{min-width:40px;padding:2px 4px}.regcd .cd-u b{font-size:1rem}}
+@media print{.regcd{display:none!important}}

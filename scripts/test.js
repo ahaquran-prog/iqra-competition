@@ -179,6 +179,9 @@ function client(base) {
       }
       ok('تصفية الاستقبال بالمسار تعطي من سجّلوا فيه فقط', good && sum >= all, pairs); }
 
+    { const pub = (await client(base)('GET', '/api/public')).data, c = pub.competition;
+      const exp = c.regClose ? Date.parse(c.regClose + 'T00:00:00+03:00') + 86400000 : null;
+      ok('عداد التسجيل: موعد الانتهاء نهاية يوم الإغلاق بتوقيت المسابقة، ووقت الخادم مرسل', c.regCloseAt === exp && typeof pub.now === 'number', { regClose: c.regClose, at: c.regCloseAt, exp }); }
     console.log('لجنة التسجيل');
     const regM = await mk('desk.m', 'reg', 'M');
     r = await admin('POST', '/api/users', { login: 'desk.x', name: 'بلا قسم', role: 'reg' });
