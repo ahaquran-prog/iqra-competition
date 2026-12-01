@@ -172,6 +172,22 @@ function client(base) {
       }
       ok('تصفية الاستقبال بالمسار تعطي من سجّلوا فيه فقط', good && sum >= all, pairs); }
 
+    console.log('لجنة التسجيل');
+    const regM = await mk('desk.m', 'reg', 'M');
+    r = await admin('POST', '/api/users', { login: 'desk.x', name: 'بلا قسم', role: 'reg' });
+    ok('حساب لجنة التسجيل يتطلب القسم', r.status === 400);
+    r = await regM('GET', '/api/reception');
+    ok('لجنة التسجيل ترى الاستقبال في قسمها فقط', r.status === 200 && r.data.rows.length && r.data.rows.every((x) => x.section === 'M' || x.sectionName === 'قسم الرجال'));
+    r = await regM('GET', '/api/stats');
+    ok('لجنة التسجيل ترى أعداد لوحة القسم', r.status === 200 && r.data.total > 0 && r.data.accounts === undefined);
+    { const blocked = [];
+      for (const p of ['/api/registrations', '/api/committees/coverage', '/api/days', '/api/admin/materials', '/api/staff', '/api/sessions', '/api/users', '/api/results'])
+        if ((await regM('GET', p)).status !== 403) blocked.push(p);
+      ok('لجنة التسجيل لا تدخل غير الاستقبال ولوحة القسم', !blocked.length, blocked); }
+    { const fr = db.prepare("SELECT id FROM registrations WHERE section='F' AND status='accepted' LIMIT 1").get();
+      r = await regM('POST', '/api/checkin', { registrationId: fr.id, items: [] });
+      ok('لجنة تسجيل الرجال لا تسجّل حضور قسم النساء', r.status === 404); }
+
     console.log('توزيع المتسابقين على أيام التصفيات');
     r = await execM('GET', '/api/days');
     const gH = r.data.groups.find((g) => g.label === 'الحفظ · اليافعون'), gT = r.data.groups.find((g) => g.label === 'التلاوة · ترتيل · اليافعون'), gJ = r.data.groups.find((g) => g.label === 'الحفظ · حفظ خمسة أجزاء');
@@ -215,6 +231,9 @@ function client(base) {
     const ci = (k, idx) => execM('POST', '/api/checkin', { registrationId: ppl[k].reg.id, items: idx.map((i) => ({ entryId: ppl[k].reg.entries[i].id })) });
     const a1 = await ci('c1', [0, 1]), a1b = await ci('c1', [0, 1]);
     ok('ATT03: تثبيت الحضور مرتين يعطي التذكرة ورقم الوصول نفسيهما', a1.status === 200 && a1b.data.tickets[0].id === a1.data.tickets[0].id && a1b.data.tickets[0].seq === a1.data.tickets[0].seq);
+    r = await regM('POST', '/api/checkin', { registrationId: ppl.c1.reg.id, items: [{ entryId: ppl.c1.reg.entries[0].id }] });
+    ok('لجنة التسجيل تثبّت الحضور (التذكرة نفسها دون تكرار)', r.status === 200 && r.data.tickets[0].id === a1.data.tickets[0].id);
+    ok('لجنة التسجيل لا تُسند إلى لجنة', (await regM('POST', `/api/tickets/${a1.data.tickets[0].id}/assign`, { committeeId: 1 })).status === 403);
     ok('الحضور يُسند تلقائيًا للجنة المطابقة الوحيدة', a1.data.tickets[0].committee === 'الحفظ: اليافعون' && a1.data.tickets[1].committee === 'الترتيل: اليافعون');
     await ci('c3', [0]); const a2 = await ci('c2', [0]);
     ok('ATT02: الوصول الجديد يضاف إلى نهاية الطابور', a2.data.tickets[0].seq > a1.data.tickets[1].seq);

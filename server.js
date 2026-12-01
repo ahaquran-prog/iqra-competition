@@ -13,6 +13,7 @@ const PAGE = 25;
 
 // ---------- الصلاحيات (تُفحص هنا على الخادم في كل طلب) ----------
 const canSeeRegs = (u) => ['exec', 'chief', 'top'].includes(u.role);     // قائمة التسجيلات
+const canSeeStats = (u) => canSeeRegs(u) || u.role === 'reg';   // أعداد لوحة القسم
 const canManageRegs = (u) => ['exec', 'top'].includes(u.role);           // المراجعة والتصحيح والتصدير
 
 const app = express();
@@ -200,7 +201,7 @@ app.get('/api/registrations/:id', need(canSeeRegs), wrap((req) => {
   return { registration: regJson(r, req.user), history: hist };
 }));
 
-app.get('/api/stats', need(canSeeRegs), wrap((req) => {
+app.get('/api/stats', need(canSeeStats), wrap((req) => {
   const c = comp(), sec = scope(req.user, req.query.section);
   const w = 'r.comp_id=?' + (sec ? ' AND r.section=?' : ''), a = sec ? [c.id, sec] : [c.id];
   return {

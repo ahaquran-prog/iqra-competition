@@ -47,12 +47,13 @@ const NAV = {
   coordinator: [['queues', 'النداء'], ['space', 'مساحتي'], ['home', 'تعريف المسابقة'], ['account', 'حسابي']],
   chief: [['results', 'النتائج والاعتماد'], ['tests', 'اختبارات التفسير'], ['hifz', 'مقاطع الحفظ'], ['committees', 'اللجان والمحكمون'], ['regs', 'المسجلون (اطلاع)'], ['home', 'تعريف المسابقة'], ['account', 'حسابي']],
   exec: [['dash', 'لوحة القسم'], ['schedule', 'المواعيد'], ['days', 'توزيع الأيام'], ['reception', 'الاستقبال والحضور'], ['queues', 'الطوابير والنداء'], ['committees', 'اللجان'], ['regs', 'المسجلون'], ['tests', 'اختبارات التفسير'], ['draws', 'قرعة المقاطع'], ['materials', 'المذكرات'], ['screen', 'شاشة الانتظار'], ['home', 'تعريف المسابقة'], ['account', 'حسابي']],
+  reg: [['dash', 'لوحة القسم'], ['reception', 'الاستقبال والحضور'], ['account', 'حسابي']],
   top: [['dash', 'لوحة المتابعة'], ['regs', 'المسجلون'], ['reception', 'الاستقبال والحضور'], ['queues', 'الطوابير والنداء'], ['results', 'النتائج'], ['tests', 'اختبارات التفسير'], ['draws', 'قرعة المقاطع'], ['hifz', 'مقاطع الحفظ'], ['committees', 'اللجان'], ['screen', 'شاشة الانتظار'], ['schedule', 'المواعيد'], ['days', 'توزيع الأيام'], ['materials', 'المذكرات'], ['notices', 'الإشعارات'], ['setup', 'إعداد الدورة'], ['users', 'حسابات الكادر'], ['audit', 'سجل التدقيق'], ['home', 'تعريف المسابقة'], ['account', 'حسابي']],
   screen: [['screen', 'شاشة الانتظار']],
 };
 const navFor = () => NAV[me ? me.role : 'public'];
 // واجهة الجوال: شريط تبويب سفلي بأهم الصفحات لكل دور، والباقي في «المزيد»
-const TABS = { exec: ['dash', 'reception', 'queues', 'regs'], top: ['dash', 'regs', 'reception', 'results'], chief: ['results', 'committees', 'regs', 'tests'] };
+const TABS = { reg: ['dash', 'reception', 'account'], exec: ['dash', 'reception', 'queues', 'regs'], top: ['dash', 'regs', 'reception', 'results'], chief: ['results', 'committees', 'regs', 'tests'] };
 const SHORT = { 'تعريف المسابقة': 'المسابقة', 'تسجيل الدخول': 'الدخول', 'إنشاء حساب متسابق': 'حساب جديد', 'الاستقبال والحضور': 'الاستقبال', 'الطوابير والنداء': 'النداء', 'النتائج والاعتماد': 'النتائج', 'اختبار التفسير': 'التفسير', 'اختبارات التفسير': 'التفسير', 'اللجان والمحكمون': 'اللجان', 'المسجلون (اطلاع)': 'المسجلون', 'لوحة المتابعة': 'المتابعة', 'لوحة القسم': 'اللوحة', 'طابور لجنتي': 'الطابور' };
 const ic = (d) => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ICONS = {
@@ -120,7 +121,7 @@ function route() {
   if (h.startsWith('qr/')) {
     S.qrCode = decodeURIComponent(h.slice(3));
     if (!me) { try { sessionStorage.setItem('iqraNext', h); } catch (e) {} }
-    else if (['exec', 'top'].includes(me.role)) { view = 'qrcheck'; stopPoll(); document.body.classList.remove('screen-mode'); render(); scrollTo(0, 0); return; }
+    else if (['exec', 'top', 'reg'].includes(me.role)) { view = 'qrcheck'; stopPoll(); document.body.classList.remove('screen-mode'); render(); scrollTo(0, 0); return; }
   }
   if (h === 'view') { $('#view').focus(); history.replaceState(null, '', '#' + view); return; }
   const allowed = navFor().map((x) => x[0]).concat(me && me.role !== 'screen' ? ['inbox'] : []);
@@ -495,7 +496,7 @@ async function vDash() {
     <div class="kpi"><b>${by(s.byBranch, 'tafsir')}</b><span>في التفسير</span></div><div class="kpi"><b>${by(s.byStatus, 'withdrawn')}</b><span>منسحبون</span></div></div>
   ${top && !S.dash.section ? `<div class="card"><h2>حسب القسم</h2>${bars(s.bySection.map((x) => ({ k: meta.sections[x.k], n: x.n })), true)}${s.accounts != null ? `<p class="note">حسابات المتسابقين المنشأة: ${s.accounts}</p>` : ''}</div>` : ''}
   <div class="grid2"><div class="card"><h2>المشاركات حسب الفرع والمسار</h2>${bars(s.byTrack)}</div><div class="card"><h2>المسجلون حسب الفئة</h2>${bars(s.byCategory, true)}</div></div>
-  <div class="card"><div class="acts"><a class="btn pri" href="#regs">قائمة المسجلين</a></div></div>`;
+  ${me.role === 'reg' ? '<div class="card"><div class="acts"><a class="btn pri" href="#reception">الاستقبال والحضور</a></div></div>' : '<div class="card"><div class="acts"><a class="btn pri" href="#regs">قائمة المسجلين</a></div></div>'}`;
 }
 
 // ---------- إعداد الدورة (الإدارة العليا) ----------
@@ -612,10 +613,10 @@ async function vReception() {
     const el = r.entries.filter((e) => e.needsCommittee && (!e.ticket || e.ticket.status === 'cancelled'));
     const quick = el.length && el.every((e) => e.candidates.length === 1);
     return `<tr><td><b>${esc(r.name)}</b>${me.role === 'top' ? `<br><small class="note">${esc(r.sectionName)}</small>` : ''}</td><td>${esc(r.category)}</td>
-    <td><div class="chips">${r.entries.map((e) => `<span class="ent"><b>${esc(e.branchName)}${e.trackName ? ' · ' + esc(e.trackName) : ''}</b>${e.day ? ` <span class="tag ${e.day.today ? 'ok' : 'warn'} day">${esc(e.day.name)} · ${esc(e.day.label)}${e.day.today ? '' : ' (ليس اليوم)'}</span>` : ''} ${!e.needsCommittee ? '<span class="tag">اختبار إلكتروني</span>' : e.ticket && e.ticket.status !== 'cancelled' ? tTag(e.ticket) + (e.ticket.status === 'needs_committee' && e.candidates.length === 1 ? ` <button class="btn sm pri" data-act="tk-assign" data-id="${e.ticket.id}" data-c="${e.candidates[0].id}">إلى ${esc(e.candidates[0].name)}</button>` : '') + (['waiting', 'needs_committee', 'no_show'].includes(e.ticket.status) ? ` <button class="btn link" data-act="tk-cancel" data-id="${e.ticket.id}">إلغاء</button>` : '') : '<span class="tag">لم يحضر</span>'}</span>`).join('')}</div></td>
+    <td><div class="chips">${r.entries.map((e) => `<span class="ent"><b>${esc(e.branchName)}${e.trackName ? ' · ' + esc(e.trackName) : ''}</b>${e.day ? ` <span class="tag ${e.day.today ? 'ok' : 'warn'} day">${esc(e.day.name)} · ${esc(e.day.label)}${e.day.today ? '' : ' (ليس اليوم)'}</span>` : ''} ${!e.needsCommittee ? '<span class="tag">اختبار إلكتروني</span>' : e.ticket && e.ticket.status !== 'cancelled' ? tTag(e.ticket) + (e.ticket.status === 'needs_committee' && e.candidates.length === 1 && me.role !== 'reg' ? ` <button class="btn sm pri" data-act="tk-assign" data-id="${e.ticket.id}" data-c="${e.candidates[0].id}">إلى ${esc(e.candidates[0].name)}</button>` : '') + (['waiting', 'needs_committee', 'no_show'].includes(e.ticket.status) ? ` <button class="btn link" data-act="tk-cancel" data-id="${e.ticket.id}">إلغاء</button>` : '') : '<span class="tag">لم يحضر</span>'}</span>`).join('')}</div></td>
     <td>${el.length ? `<button class="btn ${quick ? 'pri' : ''} sm" data-act="${quick ? 'ci-quick' : 'ci-open'}" data-id="${r.id}">${quick ? 'تثبيت الحضور' : 'تسجيل الحضور…'}</button>${quick && el.length > 1 ? ` <button class="btn link" data-act="ci-open" data-id="${r.id}">اختيار</button>` : ''}` : '<span class="tag ok">حاضر</span>'}</td></tr>`;
   };
-  return `<div class="head"><div><h1>الاستقبال وتسجيل الحضور</h1><p>${esc(d.stageName)} · ${me.role === 'top' ? (f.section ? esc(meta.sections[f.section]) : 'القسمان') : esc(me.sectionName)} · الأسماء مرتبة أبجديًا، والدور في الطابور بحسب وقت تثبيت الحضور</p></div><div class="acts"><a class="btn" href="#queues">الطوابير</a></div></div>
+  return `<div class="head"><div><h1>الاستقبال وتسجيل الحضور</h1><p>${esc(d.stageName)} · ${me.role === 'top' ? (f.section ? esc(meta.sections[f.section]) : 'القسمان') : esc(me.sectionName)} · الأسماء مرتبة أبجديًا، والدور في الطابور بحسب وقت تثبيت الحضور</p></div>${me.role === 'reg' ? '' : '<div class="acts"><a class="btn" href="#queues">الطوابير</a></div>'}</div>
   ${stageBar()}${S.stage !== 'prelim' ? `<div class="banner info">يظهر في ${esc(d.stageName)} المتأهلون بقرار معتمد فقط.</div>` : ''}
   <div class="scanbar"><button class="btn pri" data-act="qr-scan">مسح رمز QR لتسجيل الحضور</button><span class="note">يُسجَّل حضور ${esc(d.stageName)} فور المسح. يعمل بكاميرا الجهاز أو بقارئ رموز موصول.</span></div>
   <div class="kpis"><div class="kpi main"><b>${c.persons || 0}</b><span>حاضرون</span></div><div class="kpi"><b>${c.waiting || 0}</b><span>في الانتظار</span></div><div class="kpi"><b>${c.active || 0}</b><span>نودوا أو جارٍ اختبارهم</span></div><div class="kpi"><b>${c.done || 0}</b><span>انتهى اختبارهم</span></div><div class="kpi"><b>${c.needs || 0}</b><span>بانتظار تحديد اللجنة</span></div></div>
