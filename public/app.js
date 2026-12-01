@@ -750,7 +750,7 @@ async function vScreen() {
     <select class="scr-stage" id="scr-stage" aria-label="المرحلة">${opts(STG, S.stage)}</select>
     <button class="btn sm ${SCR.sound ? 'gold' : 'ghost'}" data-act="sound">${SCR.sound ? 'النداء الصوتي مفعّل' : 'تفعيل النداء الصوتي'}</button>
     <select class="scr-stage" id="scr-voice" aria-label="صوت النداء">${voiceOpts(d.section)}</select><button class="btn sm ghost" data-act="voice-test">تجربة الصوت</button>
-    <button class="btn sm ghost" data-act="fs">ملء الشاشة</button>${me.role !== 'screen' ? `<a class="btn sm ghost" href="#${homeOf()}">خروج من الشاشة</a>` : ''}
+    <button class="btn sm ghost" data-act="fs">ملء الشاشة</button>${me.role !== 'screen' ? `<a class="btn sm ghost" href="#${homeOf()}">خروج من الشاشة</a>` : '<button class="btn sm ghost" data-act="logout">تسجيل الخروج</button>'}
     <small>تختفي هذه الأدوات تلقائيًا ولا يراها الحضور. حرّك الفأرة أو اضغط أي مفتاح لإظهارها.</small></div>
   <section class="scr-now${ln} ${top && top.fresh ? 'flash' : ''}">${top ? `<p class="lbl">${top.kind === 'recall' ? 'نداء متكرر' : 'النداء الحالي'}</p><h1>${esc(top.name)}</h1><p class="to">يتوجه إلى <b>${esc(top.committee)}</b>${top.hall ? ` · <b>${esc(top.hall)}</b>` : ''}</p>` : '<p class="lbl">قاعة الانتظار</p><h1>أهلًا بكم</h1><p class="to">ستظهر هنا أسماء المتسابقين عند نداء لجانهم</p>'}</section>
   <div class="scr-body"><div class="scr-grid ${kc}">${d.committees.map((k) => `<div class="scr-c ${k.current ? 's-' + k.current.status : ''}"><span class="scr-h">${esc(k.name)}<small>${esc(k.hall)}</small></span><b>${k.current ? esc(k.current.name) : '—'}</b><span class="scr-st">${k.current ? esc(k.current.statusName) : 'بانتظار النداء'} · منتظر ${k.waiting}</span></div>`).join('')}</div>
