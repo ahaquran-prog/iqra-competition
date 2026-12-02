@@ -284,6 +284,7 @@ async function vMy() {
   S.my = await api('/my');
   S.myQ = S.my.registration ? (await api('/my/queue')).tickets : [];
   S.myR = S.my.registration ? (await api('/my/results')).results : [];
+  S.myFb = S.my.registration ? (await api('/my/feedback')).reports : [];
   S.mySch = S.my.registration ? (await api('/my/schedule')).rows : [];
   S.myM = S.my.registration ? (await api('/my/materials')).rows : [];
   S.myD = S.my.registration ? (await api('/my/draws')).rows : [];
@@ -307,7 +308,7 @@ async function vMy() {
   <div class="grid2"><div class="card"><div class="status"><span class="big">${esc(r.statusName)}</span></div>
     <p class="note">سُجّلت ${esc(fmt(r.createdAt))}${r.updatedAt !== r.createdAt ? ' · آخر تحديث ' + esc(fmt(r.updatedAt)) : ''}</p>
     <h3>مشاركاتي (${active.length})</h3>
-    ${active.map((e) => { const t = (S.myQ || []).find((x) => x.entryId === e.id); return `<div class="entry"><b>${esc(e.branchName)}${e.trackName ? ' · ' + esc(e.trackName) : ''}</b>${myTag(t, e.id)}<span class="cur">المقرر: ${esc(e.curriculum)}</span>${t && t.status === 'called' ? `<p class="callnow">تم نداؤك: توجّه الآن إلى ${esc(t.committee)}${t.hall ? ' — ' + esc(t.hall) : ''}</p>` : ''}${myDraws(e.id)}${myMaterials(e.id)}${(S.myR || []).filter((x) => x.entryId === e.id).map((x) => `<p class="myres">${esc(x.stageName)}: <b>${n2(x.total)}</b> من ${n2(x.max)} · الترتيب ${x.rank} من ${x.count}${x.nextStageName && x.qualified != null ? ` · ${x.qualified ? `<span class="tag ok">متأهل إلى ${esc(x.nextStageName)}</span>` : `<span class="tag">لم يتأهل إلى ${esc(x.nextStageName)}</span>`}` : ''}</p>`).join('')}</div>`; }).join('') || '<p class="note">لا توجد مشاركات قائمة.</p>'}
+    ${active.map((e) => { const t = (S.myQ || []).find((x) => x.entryId === e.id); return `<div class="entry"><b>${esc(e.branchName)}${e.trackName ? ' · ' + esc(e.trackName) : ''}</b>${myTag(t, e.id)}<span class="cur">المقرر: ${esc(e.curriculum)}</span>${t && t.status === 'called' ? `<p class="callnow">تم نداؤك: توجّه الآن إلى ${esc(t.committee)}${t.hall ? ' — ' + esc(t.hall) : ''}</p>` : ''}${myDraws(e.id)}${myMaterials(e.id)}${(S.myR || []).filter((x) => x.entryId === e.id).map((x) => `<p class="myres">${esc(x.stageName)}: <b>${n2(x.total)}</b> من ${n2(x.max)} · الترتيب ${x.rank} من ${x.count}${x.nextStageName && x.qualified != null ? ` · ${x.qualified ? `<span class="tag ok">متأهل إلى ${esc(x.nextStageName)}</span>` : `<span class="tag">لم يتأهل إلى ${esc(x.nextStageName)}</span>`}` : ''}</p>`).join('')}${(S.myFb || []).filter((x) => x.entryId === e.id).map((x) => `<div class="fbmy"><b>تقرير لجنة التحكيم · ${esc(x.stageName)}</b><p>${esc(x.text)}</p></div>`).join('')}</div>`; }).join('') || '<p class="note">لا توجد مشاركات قائمة.</p>'}
     ${old.length ? `<details><summary class="note">مشاركات ملغاة (${old.length})</summary>${old.map((e) => `<div class="entry off"><b>${esc(e.branchName)}${e.trackName ? ' · ' + esc(e.trackName) : ''}</b><span class="tag">ملغاة</span><span class="cur">${esc(e.curriculum)}</span></div>`).join('')}</details>` : ''}</div>
   <div class="card"><h3>ملفي</h3><dl class="kv"><dt>الاسم</dt><dd>${esc(m.person.fullName)}</dd><dt>رقم الهوية</dt><dd class="ltr">${esc(m.person.nationalId)}</dd><dt>سنة الميلاد</dt><dd>${esc(r.birthYear)}</dd><dt>الفئة</dt><dd>${esc(r.categoryName)}</dd><dt>القسم</dt><dd>${esc(r.sectionName)}</dd><dt>الهاتف</dt><dd class="ltr">${esc(m.person.phone)}</dd><dt>هاتف آخر</dt><dd class="ltr">${esc(m.person.phone2 || '—')}</dd></dl>
     <div class="acts"><button class="btn sm" data-act="phones">تحديث أرقام التواصل</button></div>
@@ -995,6 +996,7 @@ async function vResults() {
       g.canApprove && (!sh || sh.stale) ? `<button class="btn sm pri" data-act="approve" data-g="${gi}">${sh ? 'إعادة اعتماد الكشف' : 'اعتماد الكشف'}</button>` : '',
       me.role === 'top' && sh && !sh.stale ? `<button class="btn sm" data-act="publish" data-id="${sh.id}" data-p="${sh.status === 'published' ? 0 : 1}">${sh.status === 'published' ? 'إيقاف النشر' : 'نشر للمتسابقين'}</button>` : '',
       g.nextStage && sh && !sh.stale ? `<button class="btn sm" data-act="qualify" data-g="${gi}">التأهل إلى ${esc(g.nextStageName)}…</button>` : '',
+      g.ranked.length ? `<button class="btn sm" data-act="fb-group" data-g="${gi}">تقارير المتسابقين</button>` : '',
     ].join('');
     return `<div class="card"><div class="qh"><div><h2>${esc(g.name)}</h2><p class="note">${esc(g.sectionName)} · المكتمل ${g.ranked.length} · غير المكتمل ${g.pending.length}${g.untested ? ` · لم يُختبر بعد ${g.untested}` : ''}${g.nextStage && g.qualifiedCount ? ` · المتأهلون إلى ${esc(g.nextStageName)}: ${g.qualifiedCount}` : ''}</p></div><div class="acts">${st}${acts}</div></div>
     ${g.untested && !g.ranked.length && !g.pending.length ? '<p class="note">لم يبدأ اختبار أحد في هذه المجموعة بعد.</p>' : ''}
@@ -1010,12 +1012,18 @@ function qualifyForm(g) {
 }
 async function openResult(entryId) {
   const d = await api('/results/entry/' + entryId + '?stage=' + S.stage), c = d.contestant, r = d.result;
+  const fb = (await api('/feedback/entry/' + entryId + '?stage=' + S.stage)).report;
   modal(c.name, `<p class="note">${esc(c.category)} · ${esc(c.branchName)}${c.trackName ? ' · ' + esc(c.trackName) : ''} · ${esc(c.committee)} · ${esc(c.stageName)}</p><p class="err" hidden></p>
   <table class="review"><tbody>${r.parts.map((p) => `<tr><th>${esc(p.n)} (من ${p.weight})</th><td><b>${n2(p.value)}</b>${p.judges.length > 1 && p.judges.some((x) => x != null) ? ` <span class="note">المحكمون: ${p.judges.map(n2).join(' و')}${p.bases ? ' من ' + n2(p.bases[0]) : ''}</span>` : p.judges[0] != null && p.bases ? ` <span class="note">الخام ${n2(p.judges[0])} من ${n2(p.bases[0])}</span>` : ''}</td></tr>`).join('')}
   <tr><th>المجموع (من ${r.max})</th><td><b>${r.complete ? n2(r.total) : 'غير مكتمل'}</b></td></tr></tbody></table>
   <h3>الاستمارات</h3>${d.evaluations.map((e) => `<div class="entry"><b>${esc(e.title)}${e.slot > 1 ? ' · المحكم ' + e.slot : ''}</b><span class="tag ${EV[e.status][0]}">${EV[e.status][1]}</span>
     <span class="cur">${esc(e.judge)} · الخام ${n2(e.raw)} من ${n2(e.base)}${e.extra != null ? ' · المفردات ' + e.extra : ''}${e.submittedAt ? ' · ' + esc(fmt(e.submittedAt)) : ''}${e.revisions.length ? `<br>${e.revisions.map((v) => `أُعيد فتحه (${esc(v.actor)} · ${esc(fmt(v.at))}): كان ${n2(v.raw)}${v.extra != null ? ' / المفردات ' + v.extra : ''} — ${esc(v.reason)}`).join('<br>')}` : ''}</span>
-    ${e.status === 'submitted' ? `<div class="acts"><input id="ro-${e.id}" placeholder="سبب إعادة الفتح" aria-label="سبب إعادة الفتح"><button class="btn sm" data-act="reopen" data-id="${e.id}" data-e="${entryId}">إعادة فتح للمحكم</button></div>` : ''}</div>`).join('') || '<p class="note">لا توجد استمارات بعد.</p>'}`);
+    ${e.status === 'submitted' ? `<div class="acts"><input id="ro-${e.id}" placeholder="سبب إعادة الفتح" aria-label="سبب إعادة الفتح"><button class="btn sm" data-act="reopen" data-id="${e.id}" data-e="${entryId}">إعادة فتح للمحكم</button></div>` : ''}</div>`).join('') || '<p class="note">لا توجد استمارات بعد.</p>'}
+  <h3>تقرير المتسابق <small class="note">بلا درجات · يطّلع عليه المتسابق بعد نشر الكشف</small></h3>
+  ${fb.generated ? `<form data-form="fb" data-e="${entryId}"><p class="err" hidden></p><textarea id="fb-text" rows="5" aria-label="نص التقرير">${esc(fb.text)}</textarea>
+    <p class="note">${fb.edited ? `عُدّل يدويًا${fb.editedBy ? ' بواسطة ' + esc(fb.editedBy) : ''}${fb.editedAt ? ' · ' + esc(fmt(fb.editedAt)) : ''}. ` : 'نص مولَّد من استمارات التحكيم المرسلة، ويتحدّث تلقائيًا ما لم يُعدَّل. '}لا تُكتب فيه أرقام.</p>
+    <div class="acts"><button class="btn sm pri" type="submit">حفظ التقرير</button>${fb.edited ? `<button class="btn sm" type="button" data-act="fb-reset" data-e="${entryId}">استعادة النص المولَّد</button>` : ''}</div></form>`
+  : '<p class="note">يُعدّ التقرير بعد إرسال استمارات التحكيم.</p>'}`);
 }
 
 // ---------- اختبار التفسير: المتسابق ----------
@@ -1485,6 +1493,13 @@ document.addEventListener('click', async (e) => {
     }
     // النتائج
     else if (a === 'res') await openResult(+id);
+    else if (a === 'fb-reset') { await api('/feedback/entry/' + b.dataset.e, { method: 'PUT', body: { stage: S.stage, text: '' } }); toast('استُعيد النص المولَّد'); await openResult(+b.dataset.e); }
+    else if (a === 'fb-group') {
+      const g = S.resData.groups[+b.dataset.g], d = await api('/feedback?stage=' + S.stage + '&ids=' + g.ranked.map((r) => r.entryId).join(','));
+      modal('تقارير المتسابقين: ' + g.name, `<div class="acts noprint"><button class="btn sm pri" data-act="fb-print">طباعة التقارير</button></div>
+        <div class="fbprint">${d.reports.map((r) => `<article class="fbcard"><header><b>${esc(r.gender === 'F' ? 'المتسابقة' : 'المتسابق')} ${esc(r.name)}</b><span>${esc(r.branchName)}${r.trackName ? ' · ' + esc(r.trackName) : ''} · ${esc(r.category)} · ${esc(d.stageName)}</span></header><p>${esc(r.text)}</p></article>`).join('') || '<p class="note">لا توجد تقارير بعد.</p>'}</div>`, 'wide');
+    }
+    else if (a === 'fb-print') { document.body.classList.add('print-dlg'); window.print(); setTimeout(() => document.body.classList.remove('print-dlg'), 500); }
     else if (a === 'reopen') { await api(`/evaluations/${id}/reopen`, { method: 'POST', body: { reason: val('ro-' + id) } }); toast('أُعيد فتح الاستمارة للمحكم'); await openResult(+b.dataset.e); }
     // الاستقبال
     else if (a === 'rpage') { S.rec.page = +b.dataset.p; render(); }
@@ -1694,6 +1709,7 @@ document.addEventListener('submit', async (e) => {
       toast(`أُضيف ${r.added} سؤالًا${r.skipped ? `، وتُرك ${r.skipped} مكررًا` : ''}${r.removed ? `، وحُذف ${r.removed}` : ''}`); render();
     }
     else if (k === 'import') { const r = await api(`/tests/${f.dataset.id}/import`, { method: 'POST', body: { text: val('im-x') } }); toast(`استُورد ${r.imported} سؤالًا، وتنتظر الاعتماد`); render(); }
+    else if (k === 'fb') { await api('/feedback/entry/' + f.dataset.e, { method: 'PUT', body: { stage: S.stage, text: val('fb-text') } }); toast('حُفظ التقرير'); await openResult(+f.dataset.e); }
     else if (k === 'qprev') {
       const g = S.resData.groups[+f.dataset.g];
       const p = S.qprev = await api('/qualify/preview', { method: 'POST', body: { stage: S.stage, groupKey: g.key, mode: val('q-mode'), value: val('q-val') } });

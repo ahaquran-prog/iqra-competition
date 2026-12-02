@@ -574,6 +574,7 @@ app.get('/api/audit', need(isTop), wrap((req) => {
 require('./lib/field')(app);
 // الرصد والنتائج
 require('./lib/judging')(app);
+require('./lib/feedback')(app);
 // اختبار التفسير الإلكتروني
 require('./lib/tests')(app);
 require('./lib/materials').routes(app);

@@ -607,3 +607,14 @@ dialog.wide{max-width:min(980px,96vw);width:96vw}
 .regcd.soon .cd-l::before{content:'⏳ '}
 @media (max-width:640px){.regcd{gap:8px;padding:6px 8px;font-size:.82rem}.regcd .cd-d{display:none}.regcd .cd-u{min-width:40px;padding:2px 4px}.regcd .cd-u b{font-size:1rem}}
 @media print{.regcd{display:none!important}}
+
+/* تقرير المتسابق */
+#fb-text{width:100%;font:inherit;line-height:1.9;padding:10px 12px;border:1px solid var(--sand);border-radius:10px;resize:vertical}
+.fbmy{margin-top:10px;padding:10px 14px;border-radius:12px;background:#faf6ee;border-inline-start:4px solid var(--gold)}
+.fbmy b{color:var(--plum2);font-size:.9rem}.fbmy p{margin:.35em 0 0;line-height:1.9}
+.fbprint{display:grid;gap:12px}
+.fbcard{border:1px solid #e6dcc8;border-radius:12px;padding:12px 16px;break-inside:avoid;background:#fff}
+.fbcard header{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;border-bottom:1px dashed #e6dcc8;padding-bottom:6px;margin-bottom:6px}
+.fbcard header b{color:var(--plum2)}.fbcard header span{color:#776a86;font-size:.85rem}
+.fbcard p{margin:0;line-height:2}
+@media print{body.print-dlg>*:not(dialog){display:none!important}body.print-dlg dialog{position:static;border:0;box-shadow:none;max-width:none;width:auto;padding:0}body.print-dlg dialog .noprint,body.print-dlg dialog .x,body.print-dlg dialog form[method=dialog]{display:none!important}body.print-dlg dialog::backdrop{display:none}}

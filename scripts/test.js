@@ -472,9 +472,29 @@ function client(base) {
     ok('النشر من صلاحية الإدارة العليا', r.status === 403);
     r = await ppl.c1.c('GET', '/api/my/results');
     ok('المتسابق لا يرى النتيجة قبل النشر', r.data.results.length === 0);
+    { // تقرير المتسابق
+      const eid = hg.ranked[0].entryId;
+      let f = await chiefM('GET', `/api/feedback/entry/${eid}?stage=prelim`);
+      const t0 = f.data.report && f.data.report.text;
+      ok('تقرير المتسابق يُولَّد من الاستمارات بلا أرقام، ومشجّع، وفيه ما يُطوَّر', f.status === 200 && t0 && !/[0-9٠-٩]/.test(t0) && /بارك الله|التوفيق|وفّق/.test(t0) && /الاهتمام ب|العناية ب/.test(t0), t0);
+      ok('التقرير لا يتضمن الدرجات في بياناته', !('total' in f.data.report) && !JSON.stringify(f.data.report).includes('raw'));
+      ok('المتسابق لا يرى التقرير قبل نشر الكشف', (await ppl.c1.c('GET', '/api/my/feedback')).data.reports.length === 0);
+      ok('لا يُقبل في التقرير رقم', (await chiefM('PUT', `/api/feedback/entry/${eid}`, { stage: 'prelim', text: 'حصل على 95 درجة' })).status === 400);
+      f = await chiefM('PUT', `/api/feedback/entry/${eid}`, { stage: 'prelim', text: t0 + ' أحسنت.' });
+      ok('رئيس التحكيم يعدّل نص التقرير', f.status === 200 && f.data.report.edited && f.data.report.text.endsWith('أحسنت.'));
+      const chiefF = await mk('chief.fb', 'chief', 'F');
+      ok('رئيس تحكيم قسم آخر لا يرى التقرير', (await chiefF('GET', `/api/feedback/entry/${eid}?stage=prelim`)).status === 404);
+      ok('المتسابق لا يطلب تقارير غيره', (await ppl.c1.c('GET', `/api/feedback/entry/${eid}?stage=prelim`)).status === 403);
+      const all = (await chiefM('GET', `/api/feedback?stage=prelim&ids=${hg.ranked.map((x) => x.entryId).join(',')}`)).data.reports;
+      ok('تقارير المجموعة للطباعة', all.length === hg.ranked.length && all.every((x) => x.text && !/[0-9٠-٩]/.test(x.text)));
+      globalThis.__fbEid = eid;
+    }
     r = await admin('POST', '/api/results/publish', { sheetId });
     r = await ppl.c1.c('GET', '/api/my/results');
     ok('بعد النشر يرى المتسابق نتيجته وترتيبه فقط', r.data.results.length === 1 && r.data.results[0].rank === 1 && r.data.results[0].max === 110 && !JSON.stringify(r.data).includes('زياد'));
+    { const fr = (await ppl.c1.c('GET', '/api/my/feedback')).data.reports;
+      ok('بعد النشر يرى المتسابق تقريره بلا درجات (النص المعدَّل)', fr.length === 1 && fr[0].text.endsWith('أحسنت.') && !/[0-9٠-٩]/.test(fr[0].text) && !('total' in fr[0]));
+      ok('تقرير المتسابق لا يكشف غيره', !JSON.stringify(fr).includes('زياد')); }
     r = await chiefM('POST', '/api/qualify/preview', { stage: 'prelim', groupKey: hg.key, mode: 'count', value: 1 });
     ok('RES02: التعادل على آخر مقعد يظهر ولا يُفصل أبجديًا', r.status === 200 && r.data.tie && r.data.rows.every((x) => x.tieAtCut && !x.proposed));
     r = await chiefM('POST', '/api/qualify/approve', { stage: 'prelim', groupKey: hg.key, mode: 'count', value: 1 });
