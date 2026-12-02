@@ -1005,6 +1005,13 @@ async function vResults() {
     ${g.pending.map((r) => `<tr class="click pend" data-act="res" data-id="${r.entryId}" tabindex="0"><td class="n">—</td><td><b>${esc(r.name)}</b><br><small class="note">بانتظار: ${r.missing.map((m) => esc(m.n)).join('، ')}</small></td>${g.allAges ? `<td>${esc(r.category)}</td>` : ''}${r.parts.map((p) => `<td class="n">${n2(p.value)}</td>`).join('')}<td class="n"><span class="tag warn">غير مكتملة</span></td></tr>`).join('')}
     </tbody></table></div></div>`; }).join('') : '<div class="card empty"><p>لا توجد نتائج بعد. تظهر هنا بعد حضور المتسابقين وبدء الرصد.</p></div>'}`;
 }
+// تأكيد مكتوب قبل إعلان نتائج النهائي والتفسير (تُعلن في الحفل الختامي)
+function finalConfirm(what, kind, id) {
+  modal('إعلان ' + what, `<form data-form="finalpub" data-k="${kind}" data-id="${id}"><p class="err" hidden></p>
+    <div class="banner warn"><b>تُعلن هذه النتائج في الحفل الختامي للمسابقة.</b> بعد النشر يراها المتسابقون في حساباتهم ويصلهم إشعار بها.</div>
+    <div class="field"><label for="fp-c">للتأكيد اكتب: <b>إعلان النتائج النهائية</b></label><input id="fp-c" autocomplete="off" required></div>
+    <div class="acts"><button class="btn pri" type="submit">نشر للمتسابقين</button></div></form>`);
+}
 function qualifyForm(g) {
   modal('التأهل إلى ' + g.nextStageName + ': ' + g.name, `<p class="note">يقترح النظام القائمة من الكشف المعتمد. التعادل على المقعد الأخير لا يُفصل آليًا، ويحتاج قرارًا صريحًا بسببه. أي قرار يخالف المقترح يُسجَّل استثناءً بسببه.</p>
   <form data-form="qprev" data-g="${S.resData.groups.indexOf(g)}"><p class="err" hidden></p><div class="row3"><div class="field"><label for="q-mode">القاعدة</label><select id="q-mode">${opts([['count', 'عدد المتأهلين'], ['score', 'حد الدرجة']], 'count')}</select></div>
@@ -1037,7 +1044,7 @@ async function myTestsView() {
   ${d.tests.length ? d.tests.map((t) => `<div class="card"><div class="qh"><div><h2>${esc(t.title)}</h2><span class="note">${esc(t.kindName)}${t.reference ? ' · المرجع: ' + esc(t.reference) : ''}</span></div>
     <span class="tag ${t.attempt ? (t.attempt.status === 'submitted' ? 'ok' : 'warn') : t.window.open ? 'info' : ''}">${t.attempt ? (t.attempt.status === 'submitted' ? 'أُرسل' : 'قيد الحل') : esc(t.window.label)}</span></div>
     <dl class="kv"><dt>عدد الأسئلة</dt><dd>${t.questionCount}${t.mcqCount != null ? ` (${t.mcqCount} اختيار من متعدد، و${t.tfCount} صح أو خطأ)` : ''}</dd>${t.points != null ? `<dt>الدرجة</dt><dd>${n2(t.points)} لكل سؤال، والمجموع ${n2(t.max)}</dd>` : ''}<dt>المدة</dt><dd>${t.durationMin} دقيقة</dd>${t.opensAt ? `<dt>يبدأ</dt><dd>${esc(dt(t.opensAt))}</dd>` : ''}${t.closesAt ? `<dt>ينتهي</dt><dd>${esc(dt(t.closesAt))}</dd>` : ''}</dl>
-    ${t.result ? `<p class="myres">النتيجة: <b>${n2(t.result.score)}</b> من ${n2(t.result.max)}${t.result.rank ? ` · المركز <b>${t.result.rank}</b> من ${t.result.count}` : ''}${t.result.passed != null ? (t.result.passed ? ' · <span class="tag ok">ناجح</span>' : ' · <span class="tag">لم يبلغ حد النجاح</span>') : ''}</p>` : t.attempt && t.attempt.status === 'submitted' ? '<p class="note">تظهر النتيجة بعد نشرها.</p>' : ''}
+    ${t.result ? `<p class="myres">النتيجة: <b>${n2(t.result.percent)}٪</b>${t.result.passed != null ? (t.result.passed ? ' · <span class="tag ok">ناجح</span>' : ' · <span class="tag">لم يبلغ حد النجاح</span>') : ''}</p>` : t.attempt && t.attempt.status === 'submitted' ? '<p class="note">تظهر النتيجة بعد نشرها.</p>' : ''}
     <div class="acts">${t.attempt && t.attempt.status === 'in_progress' ? `<button class="btn pri" data-act="ex-open" data-id="${t.id}">متابعة الاختبار</button>` : !t.attempt && t.window.open ? `<button class="btn pri" data-act="ex-start" data-id="${t.id}" data-n="${t.durationMin}">ابدأ الاختبار</button>` : ''}</div></div>`).join('')
     : '<div class="card empty"><p>لا توجد اختبارات متاحة لمشاركاتك الآن. اختبار فرع التفسير لمسجلي الفرع، واختبار تفسير المقطع لمسجلي التلاوة.</p></div>'}`;
 }
@@ -1052,7 +1059,7 @@ function examView() {
   }, 1000);
   const answered = e.questions.filter((q) => q.answer != null).length;
   return `<div class="exam-top"><div><b>${esc(e.title)}</b><span class="note">${esc(e.kindName)}</span></div>${done ? `<span class="tag ok">أُرسل${e.auto ? ' آليًا عند انتهاء الوقت' : ''}</span>` : `<span class="timer" id="ex-timer" aria-live="off">${mmss(left)}</span>`}<span class="note">أُجيب ${answered} من ${e.questions.length}</span></div>
-  ${done ? `<div class="card"><h2>أُرسل الاختبار</h2>${e.result ? `<p class="myres">النتيجة: <b>${n2(e.result.score)}</b> من ${n2(e.result.max)}</p>` : '<p>تظهر النتيجة بعد نشرها من إدارة المسابقة.</p>'}<button class="btn" data-act="ex-back">رجوع</button></div>` : ''}
+  ${done ? `<div class="card"><h2>أُرسل الاختبار</h2>${e.result ? `<p class="myres">النتيجة: <b>${n2(e.result.percent)}٪</b></p>` : '<p>تظهر النتيجة بعد نشرها من إدارة المسابقة.</p>'}<button class="btn" data-act="ex-back">رجوع</button></div>` : ''}
   <ol class="qs">${e.questions.map((q, i) => `${i === e.questions.findIndex((x) => x.type === q.type) && e.questions.some((x) => x.type !== q.type) ? `<li class="qsec"><h2>${q.type === 'mcq' ? 'أولًا: اختر الإجابة الصحيحة' : 'ثانيًا: صح أم خطأ'}</h2></li>` : ''}<li class="card q"><p class="qt"><b>${i + 1}.</b> ${esc(q.text)} <span class="note">(${q.points === 1 ? 'درجة' : q.points === 2 ? 'درجتان' : n2(q.points) + ' درجات'})</span></p>
     <div class="qo" role="radiogroup" aria-label="السؤال ${i + 1}">${q.options.map((o, k) => `<label class="opt-row"><input type="radio" name="q${q.id}" data-ex="${q.id}" value="${k}" ${q.answer === k ? 'checked' : ''} ${done ? 'disabled' : ''}>${esc(o)}</label>`).join('')}</div>
     ${done ? '' : `<span class="note" id="sv-${q.id}">${q.answer != null ? 'محفوظ على الخادم' : ''}</span>`}</li>`).join('')}</ol>
@@ -1097,7 +1104,7 @@ async function testAdmin() {
     <details class="blk"><summary>استيراد أسئلة من نص</summary><form data-form="import" data-id="${t.id}"><p class="err" hidden></p><p class="note">افصل بين الأسئلة بسطر فارغ. السطر الأول نص السؤال، ثم الخيارات سطرًا سطرًا، وضع علامة * بعد الإجابة الصحيحة. «صح» و«خطأ» وحدهما يجعلان السؤال صحًّا أو خطأً. سطر «المصدر: …» أو «الدرجة: …» اختياري.</p>
       <textarea id="im-x" rows="10" class="ltr-no" placeholder="كم عدد آيات سورة النبأ؟&#10;أ) 30&#10;ب) 40 *&#10;ج) 50&#10;&#10;سورة النبأ مكية&#10;صح *&#10;خطأ"></textarea><button class="btn pri" type="submit">استيراد</button></form></details>` : ''}</div>` : ''}
   <div class="card"><div class="qh"><div><h2>${review ? 'النتائج' : 'الإنجاز'}</h2><p class="note">${review ? 'المراكز لكل قسم بالدرجة، وعند تساوي الدرجة يتقدم الأسرع تسليمًا (زمن الحل من البدء إلى الإرسال، محسوبًا على الخادم). المراكز العشرة الأولى مميزة.' : 'حالة الإنجاز دون الدرجات.'}</p></div>
-    <div class="acts">${review ? `<button class="btn sm" data-act="xl" data-href="/api/tests/${t.id}/results.xlsx" data-n="نتائج ${esc(t.title)}.xlsx">تنزيل النتائج (Excel)</button>` : ''}${top ? `<button class="btn sm" data-act="t-pub" data-id="${t.id}" data-p="${t.resultsPublished ? 0 : 1}" ${t.status === 'closed' ? '' : 'disabled title="أغلق الاختبار أولًا"'}>${t.resultsPublished ? 'إيقاف نشر النتائج' : 'نشر النتائج للمتسابقين'}</button>` : ''}</div></div>
+    <div class="acts">${review ? `<button class="btn sm" data-act="xl" data-href="/api/tests/${t.id}/results.xlsx" data-n="نتائج ${esc(t.title)}.xlsx">تنزيل النتائج (Excel)</button>` : ''}${top ? `<button class="btn sm" data-act="t-pub" data-id="${t.id}" data-n="${esc(t.title)}" data-p="${t.resultsPublished ? 0 : 1}" ${t.status === 'closed' ? '' : 'disabled title="أغلق الاختبار أولًا"'}>${t.resultsPublished ? 'إيقاف نشر النتائج' : 'نشر النتائج للمتسابقين'}</button>` : ''}</div></div>
     ${res.rows.length ? `<table class="list stack"><thead><tr>${review ? '<th class="n">الترتيب</th>' : ''}<th>المتسابق</th><th>القسم</th><th>الحالة</th>${review ? '<th class="n">الدرجة</th><th class="n">زمن الحل</th>' : ''}</tr></thead><tbody>
       ${res.rows.map((r) => `<tr class="${r.rank && r.rank <= 10 ? 'top10' : ''}">${review ? `<td class="n">${r.rank ? `<b>${r.rank}</b>` : '—'}${r.tie && r.status === 'submitted' ? ` <span class="tag ${r.tieExact ? 'warn' : 'info'}" title="${r.tieExact ? 'تساوٍ في الدرجة والزمن' : 'تساوٍ في الدرجة حُسم بالزمن'}">${r.tieExact ? 'تساوٍ تام' : 'بالزمن'}</span>` : ''}</td>` : ''}<td>${esc(r.name)}</td><td>${esc(r.sectionName)}</td><td><span class="tag ${r.status === 'submitted' ? 'ok' : 'warn'}">${r.status === 'submitted' ? 'أُنجز' : 'قيد الحل'}</span>${r.auto ? ' <span class="tag">إرسال آلي</span>' : ''}</td>${review ? `<td class="n">${r.score != null ? `${n2(r.score)} / ${n2(r.max)}` : '—'}${r.passed === false ? ' <span class="tag">دون الحد</span>' : ''}</td><td class="n">${r.seconds != null ? mmss(r.seconds) : '—'}</td>` : ''}</tr>`).join('')}</tbody></table>` : '<p class="note">لم يبدأ أحد بعد.</p>'}
     ${res.notStarted.length ? `<details><summary class="note">لم يبدؤوا (${res.notStarted.length})</summary><p>${res.notStarted.map((x) => esc(x.name)).join('، ')}</p></details>` : ''}</div>`;
@@ -1452,10 +1459,10 @@ document.addEventListener('click', async (e) => {
     else if (a === 'q-appall') { if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'تأكيد اعتماد الكل'; return; } const r = await api(`/tests/${id}/approve-all`, { method: 'POST', body: {} }); toast(`اعتُمد ${r.approved} سؤالًا`); render(); }
     else if (a === 'q-review') { await api(`/questions/${id}/review`, { method: 'POST', body: { approve: b.dataset.v === '1' } }); render(); }
     else if (a === 'q-del') { await api('/questions/' + id, { method: 'DELETE' }); toast('حُذف السؤال'); render(); }
-    else if (a === 't-pub') { await api(`/tests/${id}/publish`, { method: 'POST', body: { publish: b.dataset.p === '1' } }); toast(b.dataset.p === '1' ? 'نُشرت النتائج' : 'أُوقف النشر'); render(); }
+    else if (a === 't-pub') { if (b.dataset.p === '1') return finalConfirm('نتائج «' + (b.dataset.n || 'اختبار التفسير') + '»', 'test', id); await api(`/tests/${id}/publish`, { method: 'POST', body: { publish: b.dataset.p === '1' } }); toast(b.dataset.p === '1' ? 'نُشرت النتائج' : 'أُوقف النشر'); render(); }
     else if (a === 'stage') { S.stage = b.dataset.s; S.fm = null; render(); }
     else if (a === 'approve') { const g = S.resData.groups[+b.dataset.g]; await api('/results/approve', { method: 'POST', body: { stage: S.stage, groupKey: g.key } }); toast('اعتُمد الكشف: ' + g.name); render(); }
-    else if (a === 'publish') { await api('/results/publish', { method: 'POST', body: { sheetId: +id, publish: b.dataset.p === '1' } }); toast(b.dataset.p === '1' ? 'نُشر الكشف للمتسابقين' : 'أُوقف النشر'); render(); }
+    else if (a === 'publish') { if (b.dataset.p === '1' && S.stage === 'final') return finalConfirm('كشف النهائي', 'sheet', id); await api('/results/publish', { method: 'POST', body: { sheetId: +id, publish: b.dataset.p === '1' } }); toast(b.dataset.p === '1' ? 'نُشر الكشف للمتسابقين' : 'أُوقف النشر'); render(); }
     else if (a === 'qualify') qualifyForm(S.resData.groups[+b.dataset.g]);
     else if (a === 'q-approve') {
       const f = $('#dlg form'), g = S.resData.groups[+f.dataset.g], rows = S.qprev.rows;
@@ -1710,6 +1717,12 @@ document.addEventListener('submit', async (e) => {
     }
     else if (k === 'import') { const r = await api(`/tests/${f.dataset.id}/import`, { method: 'POST', body: { text: val('im-x') } }); toast(`استُورد ${r.imported} سؤالًا، وتنتظر الاعتماد`); render(); }
     else if (k === 'fb') { await api('/feedback/entry/' + f.dataset.e, { method: 'PUT', body: { stage: S.stage, text: val('fb-text') } }); toast('حُفظ التقرير'); await openResult(+f.dataset.e); }
+    else if (k === 'finalpub') {
+      const body = { publish: true, confirm: val('fp-c') };
+      if (f.dataset.k === 'sheet') await api('/results/publish', { method: 'POST', body: { ...body, sheetId: +f.dataset.id } });
+      else await api(`/tests/${f.dataset.id}/publish`, { method: 'POST', body });
+      closeModal(); toast('نُشرت النتائج للمتسابقين'); render();
+    }
     else if (k === 'qprev') {
       const g = S.resData.groups[+f.dataset.g];
       const p = S.qprev = await api('/qualify/preview', { method: 'POST', body: { stage: S.stage, groupKey: g.key, mode: val('q-mode'), value: val('q-val') } });

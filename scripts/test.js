@@ -532,6 +532,18 @@ function client(base) {
     r = await chiefM('GET', '/api/results?stage=final');
     const blalP = (await chiefM('GET', '/api/results?branch=hifz')).data.groups.find((g) => g.name.includes('اليافعون')).ranked.find((x) => x.entryId === eB).total;
     ok('نهائي الحفظ: 65 + 15 + 10 + (التصفيات ÷ 110 × 10) + 10 للمفردات', Math.abs(r.data.groups[0].ranked[0].total - (100 + blalP / 110 * 10)) < 1e-5, [r.data.groups[0].ranked[0].total, blalP]);
+    { // كشف النهائي: لا يُعلن إلا بتأكيد مكتوب من الإدارة العليا (الحفل الختامي)
+      const fg = r.data.groups[0];
+      ok('رئيس التحكيم يعتمد كشف النهائي', (await chiefM('POST', '/api/results/approve', { stage: 'final', groupKey: fg.key })).status === 200);
+      const fs = (await chiefM('GET', '/api/results?stage=final')).data.groups[0].sheet.id;
+      ok('رئيس التحكيم لا ينشر كشف النهائي', (await chiefM('POST', '/api/results/publish', { sheetId: fs, confirm: 'إعلان النتائج النهائية' })).status === 403);
+      const np = await admin('POST', '/api/results/publish', { sheetId: fs });
+      ok('كشف النهائي لا يُنشر دون التأكيد المكتوب', np.status === 409 && /الحفل الختامي/.test(np.data.error));
+      ok('المتسابق لا يرى نتيجة النهائي قبل إعلانها', !(await ppl.c1.c('GET', '/api/my/results')).data.results.some((x) => x.stageName === 'النهائي'));
+      ok('الإدارة العليا تعلن كشف النهائي بالتأكيد المكتوب', (await admin('POST', '/api/results/publish', { sheetId: fs, confirm: 'إعلان النتائج النهائية' })).status === 200);
+      ok('بعد الإعلان يرى المتسابق نسبته في النهائي', (await ppl.c1.c('GET', '/api/my/results')).data.results.some((x) => x.stageName === 'النهائي' && x.percent > 0));
+      await admin('POST', '/api/results/publish', { sheetId: fs, publish: false });
+    }
     // التلاوة: قبل النهائي بمقطع المرحلة ومحكمي صوت ومحكم وقف، ودرجة التصفيات 10
     await chiefM('POST', `/api/tickets/${nx.data.ticket.id}/action`, { action: 'finish' }); // إنهاء اختبار التصفيات
     let tg = (await chiefM('GET', '/api/results?branch=tilawa')).data.groups.find((g) => g.name.includes('تدوير'));
@@ -762,9 +774,15 @@ function client(base) {
     r = await admin('POST', `/api/tests/${T.id}/publish`, {});
     ok('لا تُنشر النتائج قبل إغلاق الاختبار', r.status === 409);
     await admin('PUT', `/api/tests/${T.id}`, { ...T, status: 'closed' });
-    await admin('POST', `/api/tests/${T.id}/publish`, {});
+    r = await admin('POST', `/api/tests/${T.id}/publish`, {});
+    ok('نتائج التفسير لا تُنشر دون التأكيد المكتوب (تُعلن في الحفل الختامي)', r.status === 409 && /الحفل الختامي/.test(r.data.error));
+    ok('المتسابق لا يرى نتيجة التفسير قبل نشرها', (await c6('GET', '/api/my/tests')).data.tests[0].result === null);
+    ok('رئيس التحكيم لا ينشر نتائج التفسير', (await chiefM('POST', `/api/tests/${T.id}/publish`, { confirm: 'إعلان النتائج النهائية' })).status === 403);
+    r = await admin('POST', `/api/tests/${T.id}/publish`, { confirm: 'إعلان النتائج النهائية' });
+    ok('الإدارة العليا تنشر نتائج التفسير بالتأكيد المكتوب', r.status === 200);
     r = await c6('GET', '/api/my/tests');
-    ok('بعد النشر يرى المتسابق درجته ومركزه في قسمه', r.data.tests[0].result && r.data.tests[0].result.score === 2 && r.data.tests[0].result.rank >= 1 && r.data.tests[0].result.count === 4, r.data.tests[0].result);
+    { const res = r.data.tests[0].result, mx = r.data.tests[0].max;
+      ok('بعد النشر يرى المتسابق نسبته المئوية فقط، بلا درجة خام ولا مركز', res && res.percent === Math.round((2 / mx) * 1000) / 10 && !['score', 'max', 'rank', 'count'].some((k) => k in res), res); }
     // انتهاء الوقت: إرسال آلي بزمن الخادم
     await admin('PUT', `/api/tests/${T2.id}`, { ...T2, status: 'draft' });
     const tq = (await admin('POST', `/api/tests/${T2.id}/questions`, { type: 'tf', text: 'سورة ق مكية', correct: 0 })).data.id;
