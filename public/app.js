@@ -285,7 +285,7 @@ async function vMy() {
   S.myQ = S.my.registration ? (await api('/my/queue')).tickets : [];
   S.myR = S.my.registration ? (await api('/my/results')).results : [];
   S.myFb = S.my.registration ? (await api('/my/feedback')).reports : [];
-  S.mySch = S.my.registration ? (await api('/my/schedule')).rows : [];
+  { const ms = S.my.registration ? await api('/my/schedule') : { rows: [] }; S.mySch = ms.rows; S.myCer = ms.ceremony || null; }
   S.myM = S.my.registration ? (await api('/my/materials')).rows : [];
   S.myD = S.my.registration ? (await api('/my/draws')).rows : [];
   S.myDay = S.my.registration ? (await api('/my/day')).days : [];
@@ -305,6 +305,7 @@ async function vMy() {
     <div class="acts">${m.canEdit ? '<button class="btn pri" data-act="wz-edit">تعديل التسجيل</button>' : ''}${m.canWithdraw ? '<button class="btn badb" data-act="withdraw">الانسحاب من المسابقة</button>' : ''}</div></div>
   ${S.myQr ? `<div class="card qrcard"><div class="qrimg">${S.myQr.svg}</div><div><h2>رمز الحضور</h2><p>اعرض هذا الرمز في الاستقبال يوم التصفيات وقبل النهائي والنهائي، فيُسجَّل حضورك بمسحه. يمكنك حفظ صورة للشاشة لاستخدامه دون إنترنت.</p>
     <p class="note">${esc(m.person.fullName)}</p><div class="acts"><button class="btn sm" data-act="qr-big">تكبير الرمز</button></div></div></div>` : ''}
+  ${S.myCer && S.myCer.startsAt ? `<div class="card cermy"><span class="cer-ic" aria-hidden="true">✦</span><div><h2>الحفل الختامي</h2><p><b>${esc(S.myCer.when)}</b> · ${esc(S.myCer.location)}</p>${S.myCer.note ? `<p class="note">${esc(S.myCer.note)}</p>` : ''}</div></div>` : ''}
   <div class="grid2"><div class="card"><div class="status"><span class="big">${esc(r.statusName)}</span></div>
     <p class="note">سُجّلت ${esc(fmt(r.createdAt))}${r.updatedAt !== r.createdAt ? ' · آخر تحديث ' + esc(fmt(r.updatedAt)) : ''}</p>
     <h3>مشاركاتي (${active.length})</h3>
@@ -1131,10 +1132,26 @@ function whenFields(pre, x) {
     <div class="field"><label for="${pre}-e">وينتهي الساعة (اختياري)</label><input id="${pre}-e" type="time" value="${x ? esc(x.endTime) : ''}"></div></div>`;
 }
 const whenBody = (pre) => { const at = new Date(`${val(pre + '-d')}T${val(pre + '-t') || '00:00'}`).getTime(); if (!Number.isFinite(at)) throw new Error('أدخل اليوم الأول ووقت البدء'); return { startsAt: at, days: val(pre + '-n'), endTime: val(pre + '-e') }; };
+// الحفل الختامي: موعد ومكان لكل قسم
+function cerCard(list) {
+  const canEdit = ['exec', 'top'].includes(me.role);
+  const one = (x) => { const d = x.startsAt ? new Date(x.startsAt) : null;
+    const date = d ? `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}` : '', time = d ? `${pad2(d.getHours())}:${pad2(d.getMinutes())}` : '19:00';
+    return `<div class="cer"><h3>${esc(x.sectionName)}</h3>${x.startsAt ? `<p class="cer-now"><b>${esc(x.when)}</b><br>${esc(x.location)}${x.note ? `<br><small class="note">${esc(x.note)}</small>` : ''}</p>` : '<p class="note">لم يُحدَّد بعد.</p>'}
+    ${canEdit ? `<form data-form="cer" data-s="${x.section}"><p class="err" hidden></p><div class="row2"><div class="field"><label for="cr-d-${x.section}">التاريخ</label><input id="cr-d-${x.section}" type="date" value="${date}" required></div>
+      <div class="field"><label for="cr-t-${x.section}">الوقت</label><input id="cr-t-${x.section}" type="time" value="${time}" required></div></div>
+      <div class="field"><label for="cr-l-${x.section}">المكان</label><input id="cr-l-${x.section}" value="${esc(x.location || '')}" required placeholder="مثل: مسرح الجمعية"></div>
+      <div class="field"><label for="cr-n-${x.section}">ملاحظة للمتسابقين (اختياري)</label><input id="cr-n-${x.section}" value="${esc(x.note || '')}"></div>
+      <div class="acts"><button class="btn sm pri" type="submit">${x.startsAt ? 'حفظ التعديل وإشعار المتسابقين' : 'حفظ وإشعار المتسابقين'}</button>${x.startsAt ? `<button class="btn sm ghost" type="button" data-act="cer-del" data-s="${x.section}">حذف الموعد</button>` : ''}</div></form>` : ''}</div>`; };
+  return `<div class="card"><h2>الحفل الختامي</h2><p class="note">تُعلن فيه نتائج النهائي واختبار التفسير. يظهر الموعد في حساب كل متسابق مقبول في القسم، ويصله إشعار عند تحديده أو تغييره.</p>
+    <div class="cers">${list.map(one).join('')}</div></div>`;
+}
 async function vSchedule() {
   const d = S.sch = await api('/sessions');
+  const cer = (await api('/ceremonies')).ceremonies;
   const BR = [['', 'كل الفروع'], ...pub.branches.filter((b) => b.registrable).map((b) => [b.code, b.name])];
   return `<div class="head"><div><h1>مواعيد المراحل</h1><p>يظهر الموعد في حساب كل متسابق معني به: المسجلون في التصفيات، والمتأهلون في المراحل التالية. تحديد الموعد أو تغييره يرسل إشعارًا، ويصل تذكير قبله.</p></div></div>
+  ${cerCard(cer)}
   <div class="grid2"><div class="card"><h2>المواعيد</h2>${d.sessions.length ? `<table class="list stack"><thead><tr><th>المرحلة</th>${me.role === 'top' ? '<th>القسم</th>' : ''}<th>الفرع</th><th>الموعد والمدة</th><th>الموقع</th><th></th></tr></thead><tbody>
     ${d.sessions.map((x) => `<tr><td>${esc(x.stageName)}</td>${me.role === 'top' ? `<td>${esc(x.sectionName)}</td>` : ''}<td>${esc(x.branchName)}</td><td>${esc(x.when)}${x.version > 1 ? ' <span class="tag warn">معدّل</span>' : ''}</td><td>${esc(x.location)}${x.note ? `<br><small class="note">${esc(x.note)}</small>` : ''}</td><td><button class="btn sm" data-act="ss-edit" data-id="${x.id}">تعديل</button></td></tr>`).join('')}</tbody></table>` : '<p class="note">لم تُحدَّد مواعيد بعد؛ يرى المتسابقون «بانتظار الإعلان».</p>'}</div>
   <div class="card"><h2>موعد جديد</h2><form data-form="session"><p class="err" hidden></p>
@@ -1500,6 +1517,7 @@ document.addEventListener('click', async (e) => {
     }
     // النتائج
     else if (a === 'res') await openResult(+id);
+    else if (a === 'cer-del') { await api('/ceremonies/' + b.dataset.s, { method: 'DELETE' }); toast('حُذف موعد الحفل'); render(); }
     else if (a === 'fb-reset') { await api('/feedback/entry/' + b.dataset.e, { method: 'PUT', body: { stage: S.stage, text: '' } }); toast('استُعيد النص المولَّد'); await openResult(+b.dataset.e); }
     else if (a === 'fb-group') {
       const g = S.resData.groups[+b.dataset.g], d = await api('/feedback?stage=' + S.stage + '&ids=' + g.ranked.map((r) => r.entryId).join(','));
@@ -1722,6 +1740,12 @@ document.addEventListener('submit', async (e) => {
       if (f.dataset.k === 'sheet') await api('/results/publish', { method: 'POST', body: { ...body, sheetId: +f.dataset.id } });
       else await api(`/tests/${f.dataset.id}/publish`, { method: 'POST', body });
       closeModal(); toast('نُشرت النتائج للمتسابقين'); render();
+    }
+    else if (k === 'cer') {
+      const sec = f.dataset.s, at = new Date(`${val('cr-d-' + sec)}T${val('cr-t-' + sec) || '00:00'}`).getTime();
+      if (!Number.isFinite(at)) throw new Error('أدخل التاريخ والوقت');
+      const r = await api('/ceremonies/' + sec, { method: 'PUT', body: { startsAt: at, location: val('cr-l-' + sec), note: val('cr-n-' + sec) } });
+      toast(r.notified ? `حُفظ موعد الحفل، وأُشعر ${r.notified} متسابقًا` : 'حُفظ موعد الحفل'); render();
     }
     else if (k === 'qprev') {
       const g = S.resData.groups[+f.dataset.g];

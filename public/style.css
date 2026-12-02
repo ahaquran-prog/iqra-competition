@@ -618,3 +618,11 @@ dialog.wide{max-width:min(980px,96vw);width:96vw}
 .fbcard header b{color:var(--plum2)}.fbcard header span{color:#776a86;font-size:.85rem}
 .fbcard p{margin:0;line-height:2}
 @media print{body.print-dlg>*:not(dialog){display:none!important}body.print-dlg dialog{position:static;border:0;box-shadow:none;max-width:none;width:auto;padding:0}body.print-dlg dialog .noprint,body.print-dlg dialog .x,body.print-dlg dialog form[method=dialog]{display:none!important}body.print-dlg dialog::backdrop{display:none}}
+
+/* الحفل الختامي */
+.cers{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:8px}
+.cer{border:1px solid #e6dcc8;border-radius:12px;padding:12px 14px;background:#fcfaf5}
+.cer h3{margin:0 0 6px;color:var(--plum2)}.cer-now{margin:0 0 8px;line-height:1.8}
+.cermy{display:flex;gap:14px;align-items:center;border-inline-start:5px solid var(--gold);background:linear-gradient(90deg,#fbf6ea,#fff)}
+.cermy h2{margin:0 0 2px;font-size:1.05rem;color:var(--plum2)}.cermy p{margin:0}
+.cer-ic{font-size:1.6rem;color:var(--gold)}

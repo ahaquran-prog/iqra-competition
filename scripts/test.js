@@ -538,7 +538,13 @@ function client(base) {
       const fs = (await chiefM('GET', '/api/results?stage=final')).data.groups[0].sheet.id;
       ok('رئيس التحكيم لا ينشر كشف النهائي', (await chiefM('POST', '/api/results/publish', { sheetId: fs, confirm: 'إعلان النتائج النهائية' })).status === 403);
       const np = await admin('POST', '/api/results/publish', { sheetId: fs });
-      ok('كشف النهائي لا يُنشر دون التأكيد المكتوب', np.status === 409 && /الحفل الختامي/.test(np.data.error));
+      ok('كشف النهائي لا يُنشر قبل تحديد موعد الحفل الختامي', np.status === 409 && /لم يُحدَّد موعد الحفل/.test(np.data.error), np.data);
+      await admin('PUT', '/api/ceremonies/M', { startsAt: Date.now() + 864e5, location: 'مسرح الجمعية', notify: false });
+      const np2 = await admin('POST', '/api/results/publish', { sheetId: fs, confirm: 'إعلان النتائج النهائية' });
+      ok('كشف النهائي لا يُنشر قبل حلول موعد الحفل الختامي ولو بالتأكيد', np2.status === 409 && /لا تُنشر قبل موعد الحفل/.test(np2.data.error), np2.data);
+      await admin('PUT', '/api/ceremonies/M', { startsAt: Date.now() - 60e3, location: 'مسرح الجمعية', notify: false });
+      const np3 = await admin('POST', '/api/results/publish', { sheetId: fs });
+      ok('بعد حلول موعد الحفل: لا يُنشر دون التأكيد المكتوب', np3.status === 409 && /اكتب/.test(np3.data.error));
       ok('المتسابق لا يرى نتيجة النهائي قبل إعلانها', !(await ppl.c1.c('GET', '/api/my/results')).data.results.some((x) => x.stageName === 'النهائي'));
       ok('الإدارة العليا تعلن كشف النهائي بالتأكيد المكتوب', (await admin('POST', '/api/results/publish', { sheetId: fs, confirm: 'إعلان النتائج النهائية' })).status === 200);
       ok('بعد الإعلان يرى المتسابق نسبته في النهائي', (await ppl.c1.c('GET', '/api/my/results')).data.results.some((x) => x.stageName === 'النهائي' && x.percent > 0));
@@ -774,6 +780,13 @@ function client(base) {
     r = await admin('POST', `/api/tests/${T.id}/publish`, {});
     ok('لا تُنشر النتائج قبل إغلاق الاختبار', r.status === 409);
     await admin('PUT', `/api/tests/${T.id}`, { ...T, status: 'closed' });
+    await admin('DELETE', '/api/ceremonies/F');
+    r = await admin('POST', `/api/tests/${T.id}/publish`, { confirm: 'إعلان النتائج النهائية' });
+    ok('نتائج التفسير لا تُنشر قبل تحديد موعد الحفل لكل قسم أدّى الاختبار', r.status === 409 && /قسم النساء/.test(r.data.error), r.data);
+    await admin('PUT', '/api/ceremonies/F', { startsAt: Date.now() + 3600e3, location: 'قاعة النساء', notify: false });
+    r = await admin('POST', `/api/tests/${T.id}/publish`, { confirm: 'إعلان النتائج النهائية' });
+    ok('نتائج التفسير لا تُنشر قبل حلول موعد حفل أي قسم معني', r.status === 409 && /لا تُنشر قبل موعد الحفل الختامي لقسم النساء/.test(r.data.error), r.data);
+    await admin('PUT', '/api/ceremonies/F', { startsAt: Date.now() - 60e3, location: 'قاعة النساء', notify: false });
     r = await admin('POST', `/api/tests/${T.id}/publish`, {});
     ok('نتائج التفسير لا تُنشر دون التأكيد المكتوب (تُعلن في الحفل الختامي)', r.status === 409 && /الحفل الختامي/.test(r.data.error));
     ok('المتسابق لا يرى نتيجة التفسير قبل نشرها', (await c6('GET', '/api/my/tests')).data.tests[0].result === null);
@@ -846,6 +859,23 @@ function client(base) {
     ok('موعد الحفظ لا يُرسل لمن ليس في الحفظ', !nn.rows.some((x) => x.event === 'session'));
     r = await ppl.c2.c('GET', '/api/my/schedule');
     ok('مواعيدي: موعد مرحلة المشاركة وموقعها', r.data.rows.some((x) => x.session && x.session.location.includes('القاعة الكبرى')));
+    { // الحفل الختامي لكل قسم
+      const at = Date.now() + 40 * 864e5;
+      let c = await execM('PUT', '/api/ceremonies/M', { startsAt: at, location: 'مسرح الجمعية', note: 'اللباس الرسمي' });
+      ok('الإدارة التنفيذية تحدد موعد الحفل الختامي لقسمها ويُشعَر المتسابقون', c.status === 200 && c.data.ceremony.startsAt === at && c.data.notified > 0, c.data);
+      ok('لا تحدد موعد حفل القسم الآخر', (await execM('PUT', '/api/ceremonies/F', { startsAt: at, location: 'س' })).status === 403);
+      ok('رئيس التحكيم يطّلع ولا يعدّل موعد الحفل', (await chiefM('GET', '/api/ceremonies')).status === 200 && (await chiefM('PUT', '/api/ceremonies/M', { startsAt: at, location: 'س' })).status === 403);
+      c = await admin('PUT', '/api/ceremonies/F', { startsAt: at + 864e5, location: 'قاعة النساء' });
+      ok('الإدارة العليا تحدد موعد حفل قسم النساء', c.status === 200);
+      const both = (await admin('GET', '/api/ceremonies')).data.ceremonies;
+      ok('الإدارة العليا ترى موعدي القسمين', both.length === 2 && both.every((x) => x.startsAt));
+      ok('التنفيذية ترى موعد قسمها فقط', (await execM('GET', '/api/ceremonies')).data.ceremonies.length === 1);
+      ok('حفظ الموعد دون تغيير لا يكرر الإشعار', (await execM('PUT', '/api/ceremonies/M', { startsAt: at, location: 'مسرح الجمعية', note: 'اللباس الرسمي' })).data.notified === 0);
+      const my = (await ppl.c2.c('GET', '/api/my/schedule')).data.ceremony;
+      ok('المتسابق يرى موعد حفل قسمه ومكانه', my && my.startsAt === at && my.location === 'مسرح الجمعية');
+      ok('إشعار موعد الحفل الختامي يصل المتسابق', (await notes(ppl.c2.c)).rows.some((x) => x.event === 'ceremony'));
+      ok('موعد الحفل بلا مكان مرفوض', (await execM('PUT', '/api/ceremonies/M', { startsAt: at, location: '' })).status === 400);
+    }
     // التوزيع منشور لقسم الرجال: يُذكَّر كل متسابق قبل يومه، لا قبل اليوم الأول للجميع
     const sess = db.prepare('SELECT starts_at FROM stage_sessions WHERE id=?').get(sid).starts_at;
     const today = new Intl.DateTimeFormat('en-CA', { timeZone: CFG.timeZone }).format(new Date(sess));
