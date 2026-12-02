@@ -491,7 +491,8 @@ function client(base) {
     }
     r = await admin('POST', '/api/results/publish', { sheetId });
     r = await ppl.c1.c('GET', '/api/my/results');
-    ok('بعد النشر يرى المتسابق نتيجته وترتيبه فقط', r.data.results.length === 1 && r.data.results[0].rank === 1 && r.data.results[0].max === 110 && !JSON.stringify(r.data).includes('زياد'));
+    ok('بعد النشر يرى المتسابق نسبته المئوية فقط، بلا مجموع خام ولا ترتيب', r.data.results.length === 1 && r.data.results[0].percent === Math.round((hg.ranked[0].total / 110) * 1000) / 10
+      && !['rank', 'count', 'total', 'max'].some((k) => k in r.data.results[0]) && !JSON.stringify(r.data).includes('زياد'));
     { const fr = (await ppl.c1.c('GET', '/api/my/feedback')).data.reports;
       ok('بعد النشر يرى المتسابق تقريره بلا درجات (النص المعدَّل)', fr.length === 1 && fr[0].text.endsWith('أحسنت.') && !/[0-9٠-٩]/.test(fr[0].text) && !('total' in fr[0]));
       ok('تقرير المتسابق لا يكشف غيره', !JSON.stringify(fr).includes('زياد')); }
@@ -801,7 +802,8 @@ function client(base) {
     ok('إشعار نشر نتيجة اختبار التفسير', nn.rows.some((x) => x.event === 'test_result'));
     nn = await notes(ppl.c1.c);
     ok('إشعار النداء إلى اللجنة مع القاعة', nn.rows.some((x) => x.event === 'called' && x.body.includes('القاعة')));
-    ok('إشعار نشر النتيجة بالدرجة والترتيب', nn.rows.some((x) => x.event === 'result' && /الترتيب 1/.test(x.body)));
+    ok('إشعار نشر النتيجة بالنسبة المئوية وإشارة إلى التقرير، بلا ترتيب', nn.rows.some((x) => x.event === 'result' && /\d+(\.\d)?٪/.test(x.body) && /تقرير لجنة التحكيم/.test(x.body))
+      && !nn.rows.some((x) => x.event === 'result' && /الترتيب| من 110/.test(x.body)), nn.rows.filter((x) => x.event === 'result').map((x) => x.body));
     ok('إشعار قرار التأهل بعد النشر', nn.rows.some((x) => x.event === 'qualify' && /تأهلت إلى النهائي/.test(x.body)));
     r = await execM('POST', '/api/sessions', { stage: 'prelim', branch: 'hifz', startsAt: Date.now() + 3 * 3600e3, location: 'مقر الجمعية — القاعة الكبرى' });
     ok('تحديد موعد التصفيات يُشعر المعنيين في القسم', r.status === 200 && r.data.notified > 0);
