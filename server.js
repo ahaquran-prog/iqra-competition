@@ -13,6 +13,7 @@ const PAGE = 25;
 
 // ---------- الصلاحيات (تُفحص هنا على الخادم في كل طلب) ----------
 const canSeeRegs = (u) => ['exec', 'chief', 'top'].includes(u.role);     // قائمة التسجيلات
+const canSeeStats = (u) => canSeeRegs(u) || u.role === 'reg';   // أعداد لوحة القسم
 const canManageRegs = (u) => ['exec', 'top'].includes(u.role);           // المراجعة والتصحيح والتصدير
 
 const app = express();
@@ -27,7 +28,7 @@ app.use((req, res, next) => {
 });
 // رفع المذكرات وحده يقبل طلبًا كبيرًا (الملف بترميز base64)، وبقية الطلبات محدودة
 const bigJson = express.json({ limit: Math.ceil(config.materialMaxMB * 1.4 + 1) + 'mb' }), smallJson = express.json({ limit: '200kb' });
-app.use((req, res, next) => ((req.method === 'POST' || req.method === 'PUT') && (/^\/api\/admin\/(materials(\/\d+\/file)?|bank\/import)$/.test(req.path) || /^\/api\/tests\/\d+\/import-xlsx$/.test(req.path)) ? bigJson : smallJson)(req, res, next));
+app.use((req, res, next) => ((req.method === 'POST' || req.method === 'PUT') && (/^\/api\/admin\/(materials(\/\d+\/file)?|bank\/import|hifz\/import)$/.test(req.path) || /^\/api\/tests\/\d+\/import-xlsx$/.test(req.path)) ? bigJson : smallJson)(req, res, next));
 app.use((err, req, res, next) => {
   if (err && err.type === 'entity.too.large') return res.status(413).json({ error: 'حجم الطلب أكبر من المسموح' });
   if (err && err.type === 'entity.parse.failed') return res.status(400).json({ error: 'صيغة الطلب غير صحيحة' });
@@ -38,8 +39,8 @@ app.use('/api', auth.csrf);
 app.use('/api', (req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); });
 
 // ---------- أدوات ----------
-const publicUser = (u) => ({ id: u.id, login: u.login, name: u.name, phone: u.phone, email: u.email, role: u.role, roleName: ROLES[u.role], section: u.section, sectionName: SECTIONS[u.section] || (u.role === 'top' ? 'القسمان' : ''), specialty: u.specialty, active: !!u.active, mustChange: !!u.must_change, createdAt: u.created_at, lastLogin: u.last_login });
-const compJson = (c) => ({ id: c.id, name: c.name, number: c.number, year: c.year, regOpen: c.reg_open, regClose: c.reg_close, editClose: c.edit_close, status: c.status, statusName: COMP_ST[c.status], minBirthYear: c.min_birth_year, notes: c.notes, state: R.regState(c) });
+const publicUser = (u) => ({ id: u.id, login: u.login, name: u.name, phone: u.phone, email: u.email, role: u.role, roleName: ROLES[u.role], section: u.section, sectionName: SECTIONS[u.section] || (['top', 'chief'].includes(u.role) ? 'القسمان' : ''), specialty: u.specialty, active: !!u.active, mustChange: !!u.must_change, createdAt: u.created_at, lastLogin: u.last_login });
+const compJson = (c) => ({ id: c.id, name: c.name, number: c.number, year: c.year, regOpen: c.reg_open, regClose: c.reg_close, editClose: c.edit_close, status: c.status, statusName: COMP_ST[c.status], minBirthYear: c.min_birth_year, notes: c.notes, state: R.regState(c), regCloseAt: R.endOfDay(c.reg_close) });
 
 // ---------- عام ----------
 app.get('/api/health', (req, res) => { try { db.prepare('SELECT 1').get(); res.json({ ok: true }); } catch (e) { res.status(503).json({ ok: false }); } });
@@ -51,6 +52,7 @@ app.get('/api/public', wrap(() => {
   if (!c) return { competition: null };
   const cats = R.categoriesOf(c.id);
   return {
+    now: Date.now(),
     competition: compJson(c),
     branches: R.branchesOf(c.id).map((b) => ({ code: b.code, name: b.name, intro: b.intro, conditions: b.conditions, stages: b.stages, registrable: !!b.registrable })),
     categories: cats.map((x) => ({ id: x.id, name: x.name, fromYear: x.from_year, toYear: x.to_year, branches: x.branches })),
@@ -200,7 +202,7 @@ app.get('/api/registrations/:id', need(canSeeRegs), wrap((req) => {
   return { registration: regJson(r, req.user), history: hist };
 }));
 
-app.get('/api/stats', need(canSeeRegs), wrap((req) => {
+app.get('/api/stats', need(canSeeStats), wrap((req) => {
   const c = comp(), sec = scope(req.user, req.query.section);
   const w = 'r.comp_id=?' + (sec ? ' AND r.section=?' : ''), a = sec ? [c.id, sec] : [c.id];
   return {
@@ -503,9 +505,10 @@ function staffFields(b, partial) {
   return f;
 }
 function checkStaff(f) {
-  if (f.role === 'top') { f.section = ''; } else if (!f.section) throw new Bad('حدد القسم الذي يعمل فيه الحساب (رجال أو نساء)');
+  if (f.role === 'top') { f.section = ''; } else if (!f.section && f.role !== 'chief') throw new Bad('حدد القسم الذي يعمل فيه الحساب (رجال أو نساء)');
+  // رئيس لجنة التحكيم: قسم واحد، أو «القسمان» (بلا قسم) ليشرف على الرجال والنساء معًا
   if (f.role !== 'judge') f.specialty = '';
-  else if (!f.specialty) throw new Bad('حدد تخصص المحكم');
+  // التخصص في الحساب اختياري: هو المقعد المقترح، والمقعد الفعلي يُحدَّد عند التكليف في كل لجنة
 }
 app.get('/api/users', need(isTop), wrap((req) => {
   const role = ROLES[req.query.role] ? req.query.role : '';
@@ -571,12 +574,14 @@ app.get('/api/audit', need(isTop), wrap((req) => {
 require('./lib/field')(app);
 // الرصد والنتائج
 require('./lib/judging')(app);
+require('./lib/feedback')(app);
 // اختبار التفسير الإلكتروني
 require('./lib/tests')(app);
 require('./lib/materials').routes(app);
 require('./lib/draws').routes(app);
 require('./lib/days').routes(app);
 require('./lib/trial').routes(app);
+require('./lib/hifz').routes(app);
 // الإشعارات ومواعيد المراحل
 const N = require('./lib/notify');
 N.routes(app);

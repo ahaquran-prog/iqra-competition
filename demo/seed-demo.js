@@ -20,8 +20,11 @@ const staff = [
   ['admin', 'مدير المسابقة', 'top', '', ''],
   ['exec.m', 'خالد العمر', 'exec', 'M', ''],
   ['exec.f', 'مريم السالم', 'exec', 'F', ''],
+  ['reg.m', 'عادل الشهابي', 'reg', 'M', ''],
+  ['reg.f', 'زهراء المطوع', 'reg', 'F', ''],
   ['chief.m', 'الشيخ عبدالرحمن الناصر', 'chief', 'M', ''],
   ['chief.f', 'الأستاذة نورة الهاجري', 'chief', 'F', ''],
+  ['chief', 'الشيخ محمد الجمري', 'chief', '', ''],
   ['judge.m', 'الشيخ يوسف المنصور', 'judge', 'M', 'محكم جودة الحفظ الأول'],
   ['judge.f', 'الأستاذة هدى الراشد', 'judge', 'F', 'محكم التجويد الأول'],
   ['coord.m', 'سعد الفهد', 'coordinator', 'M', ''],
@@ -87,6 +90,12 @@ function client(base) {
   await mgr.F('POST', '/api/sessions', { stage: 'prelim', branch: '', startsAt: day(0, 16), days: 3, endTime: '20:00', location: 'مقر جمعية اقرأ — قسم النساء' });
   // اللجان: تكليف المحكمين والمنسق، ثم حضور معظم المقبولين وبعض النداءات
   const adm = client(base); await adm('POST', '/api/login', { login: 'admin', password: PASS });
+  { // موعد إغلاق التسجيل بعد أسبوعين من تجهيز النسخة التجريبية (لعرض عداد انتهاء التسجيل)
+    const cc = (await adm('GET', '/api/admin/competition')).competition;
+    const close = new Date(Date.now() + 14 * 864e5).toISOString().slice(0, 10);
+    const r = await adm('PUT', '/api/admin/competition', { name: cc.name, number: cc.number, year: cc.year, regOpen: cc.regOpen, regClose: close, editClose: cc.editClose, status: cc.status, minBirthYear: cc.minBirthYear, notes: cc.notes });
+    if (!r.competition) throw new Error('تعذر ضبط موعد إغلاق التسجيل: ' + JSON.stringify(r));
+  }
   const uid = (l) => db.prepare('SELECT id FROM users WHERE login=?').get(l).id;
   const cms = (await mgr.M('GET', '/api/committees')).committees;
   const hifzY = cms.find((c) => c.name === 'الحفظ: اليافعون');
@@ -201,6 +210,17 @@ function client(base) {
   const xref = pdf.length;
   pdf += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n${offs.map((o) => String(o).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
   await adm('POST', '/api/admin/materials', { title: 'مذكرة نموذجية لفرع الحفظ (للتجربة فقط)', note: 'ملف تجريبي يوضح طريقة ظهور المذكرات؛ المذكرات الفعلية تُرفع عند جاهزيتها.', branch: 'hifz', publish: true, file: { name: 'مذكرة-نموذجية.pdf', data: Buffer.from(pdf, 'latin1').toString('base64') } });
+  // نماذج اختبار الحفظ المعدّة، ومتسابق حفظ منادى ينتظر أن يختار المنسق مقطعه، ويراه بعد ذلك محكم الحفظ
+  await adm('POST', '/api/admin/hifz/prepared', {});
+  {
+    const qs = (await mgr.M('GET', '/api/queues')).committees.filter((k) => k.name.startsWith('الحفظ') && k.waiting.some((w) => !w.busy));
+    const k = qs.find((x) => !x.current) || qs[0];
+    if (k) {
+      if (k.current) { if (k.current.status === 'called') { await mgr.M('POST', `/api/tickets/${k.current.id}/action`, { action: 'noshow' }); } else await mgr.M('POST', `/api/tickets/${k.current.id}/action`, { action: 'finish' }); }
+      for (const [l, kind] of [['coord.m', 'coordinator'], ['judge.m', 'judge'], ['judge.m3', 'judge']]) await mgr.M('POST', `/api/committees/${k.id}/members`, { userId: uid(l), kind });
+      await mgr.M('POST', `/api/committees/${k.id}/next`);
+    }
+  }
   srv.close();
   db.prepare('DELETE FROM sessions').run();
   db.pragma('wal_checkpoint(TRUNCATE)');

@@ -31,7 +31,7 @@ const bundle = out.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
 
 // (3) الدمج
 const html = fs.readFileSync(path.join(ROOT, 'public/index.html'), 'utf8');
-const css = fs.readFileSync(path.join(ROOT, 'public/style.css'), 'utf8') + '\n' + fs.readFileSync(path.join(__dirname, 'demo.css'), 'utf8');
+const css = fs.readFileSync(path.join(ROOT, 'public/style.css'), 'utf8').replace('/fonts/amiri-quran.woff2', 'data:font/woff2;base64,' + fs.readFileSync(path.join(ROOT, 'public/fonts/amiri-quran.woff2')).toString('base64')) + '\n' + fs.readFileSync(path.join(__dirname, 'demo.css'), 'utf8');
 const dataUri = (f) => 'data:image/png;base64,' + fs.readFileSync(path.join(ROOT, 'public', f)).toString('base64');
 const app = fs.readFileSync(path.join(ROOT, 'public/app.js'), 'utf8').replace(/<\/script/gi, '<\\/script')
   .replace('"/emblem-light.png"', () => `"${dataUri('emblem-light.png')}"`).replace('"/emblem-color.png"', () => `"${dataUri('emblem-color.png')}"`);

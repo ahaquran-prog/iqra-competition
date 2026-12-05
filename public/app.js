@@ -31,7 +31,7 @@ const showErr = (box, e) => { if (box) { box.textContent = e.message; box.hidden
 
 // ---------- النافذة ----------
 const dlg = $('#dlg');
-function modal(title, html) { $('#dlg-t').textContent = title; $('#dlg-b').innerHTML = html; if (!dlg.open) dlg.showModal(); afterRender($('#dlg-b')); }
+function modal(title, html, cls) { dlg.classList.toggle('wide', cls === 'wide'); $('#dlg-t').textContent = title; $('#dlg-b').innerHTML = html; if (!dlg.open) dlg.showModal(); afterRender($('#dlg-b')); }
 const closeModal = () => dlg.open && dlg.close();
 function pwBox(title, login, pass) {
   modal(title, `<p>سلّم بيانات الدخول لصاحب الحساب. تظهر كلمة المرور المؤقتة مرة واحدة فقط، ويُطلب تغييرها عند أول دخول.</p>
@@ -45,14 +45,17 @@ const NAV = {
   contestant: [['my', 'مشاركتي'], ['tests', 'اختبار التفسير'], ['home', 'تعريف المسابقة'], ['account', 'حسابي']],
   judge: [['grade', 'الرصد'], ['queues', 'طابور لجنتي'], ['space', 'مساحتي'], ['home', 'تعريف المسابقة'], ['account', 'حسابي']],
   coordinator: [['queues', 'النداء'], ['space', 'مساحتي'], ['home', 'تعريف المسابقة'], ['account', 'حسابي']],
-  chief: [['results', 'النتائج والاعتماد'], ['tests', 'اختبارات التفسير'], ['committees', 'اللجان والمحكمون'], ['regs', 'المسجلون (اطلاع)'], ['home', 'تعريف المسابقة'], ['account', 'حسابي']],
+  chief: [['results', 'النتائج والاعتماد'], ['tests', 'اختبارات التفسير'], ['hifz', 'مقاطع الحفظ'], ['committees', 'اللجان والمحكمون'], ['regs', 'المسجلون (اطلاع)'], ['home', 'تعريف المسابقة'], ['account', 'حسابي']],
   exec: [['dash', 'لوحة القسم'], ['schedule', 'المواعيد'], ['days', 'توزيع الأيام'], ['reception', 'الاستقبال والحضور'], ['queues', 'الطوابير والنداء'], ['committees', 'اللجان'], ['regs', 'المسجلون'], ['tests', 'اختبارات التفسير'], ['draws', 'قرعة المقاطع'], ['materials', 'المذكرات'], ['screen', 'شاشة الانتظار'], ['home', 'تعريف المسابقة'], ['account', 'حسابي']],
-  top: [['dash', 'لوحة المتابعة'], ['regs', 'المسجلون'], ['reception', 'الاستقبال والحضور'], ['queues', 'الطوابير والنداء'], ['results', 'النتائج'], ['tests', 'اختبارات التفسير'], ['draws', 'قرعة المقاطع'], ['committees', 'اللجان'], ['screen', 'شاشة الانتظار'], ['schedule', 'المواعيد'], ['days', 'توزيع الأيام'], ['materials', 'المذكرات'], ['notices', 'الإشعارات'], ['setup', 'إعداد الدورة'], ['users', 'حسابات الكادر'], ['audit', 'سجل التدقيق'], ['home', 'تعريف المسابقة'], ['account', 'حسابي']],
+  reg: [['dash', 'لوحة القسم'], ['reception', 'الاستقبال والحضور'], ['account', 'حسابي']],
+  top: [['dash', 'لوحة المتابعة'], ['regs', 'المسجلون'], ['reception', 'الاستقبال والحضور'], ['queues', 'الطوابير والنداء'], ['results', 'النتائج'], ['tests', 'اختبارات التفسير'], ['draws', 'قرعة المقاطع'], ['hifz', 'مقاطع الحفظ'], ['committees', 'اللجان'], ['screen', 'شاشة الانتظار'], ['schedule', 'المواعيد'], ['days', 'توزيع الأيام'], ['materials', 'المذكرات'], ['notices', 'الإشعارات'], ['setup', 'إعداد الدورة'], ['users', 'حسابات الكادر'], ['audit', 'سجل التدقيق'], ['home', 'تعريف المسابقة'], ['account', 'حسابي']],
   screen: [['screen', 'شاشة الانتظار']],
 };
+// يرى القسمين: الإدارة العليا، ورئيس لجنة التحكيم المكلَّف بالقسمين
+const allSec = () => !!me && (me.role === 'top' || (me.role === 'chief' && !me.section));
 const navFor = () => NAV[me ? me.role : 'public'];
 // واجهة الجوال: شريط تبويب سفلي بأهم الصفحات لكل دور، والباقي في «المزيد»
-const TABS = { exec: ['dash', 'reception', 'queues', 'regs'], top: ['dash', 'regs', 'reception', 'results'], chief: ['results', 'committees', 'regs', 'tests'] };
+const TABS = { reg: ['dash', 'reception', 'account'], exec: ['dash', 'reception', 'queues', 'regs'], top: ['dash', 'regs', 'reception', 'results'], chief: ['results', 'committees', 'regs', 'tests'] };
 const SHORT = { 'تعريف المسابقة': 'المسابقة', 'تسجيل الدخول': 'الدخول', 'إنشاء حساب متسابق': 'حساب جديد', 'الاستقبال والحضور': 'الاستقبال', 'الطوابير والنداء': 'النداء', 'النتائج والاعتماد': 'النتائج', 'اختبار التفسير': 'التفسير', 'اختبارات التفسير': 'التفسير', 'اللجان والمحكمون': 'اللجان', 'المسجلون (اطلاع)': 'المسجلون', 'لوحة المتابعة': 'المتابعة', 'لوحة القسم': 'اللوحة', 'طابور لجنتي': 'الطابور' };
 const ic = (d) => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ICONS = {
@@ -72,6 +75,7 @@ const ICONS = {
   schedule: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
   days: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 10h18M8 14h3M13 14h3M8 17h3"/>',
   reception: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3M21 14v.01M14 21h7v-4"/>',
+  hifz: '<path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v18H6.5A2.5 2.5 0 0 0 4 22.5z"/><path d="M9 7h6M9 11h6M9 15h3"/>',
   draws: '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.2" fill="currentColor"/><circle cx="16" cy="16" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/>',
   materials: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 18v-6M9 15l3 3 3-3"/>',
   screen: '<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>',
@@ -119,7 +123,7 @@ function route() {
   if (h.startsWith('qr/')) {
     S.qrCode = decodeURIComponent(h.slice(3));
     if (!me) { try { sessionStorage.setItem('iqraNext', h); } catch (e) {} }
-    else if (['exec', 'top'].includes(me.role)) { view = 'qrcheck'; stopPoll(); document.body.classList.remove('screen-mode'); render(); scrollTo(0, 0); return; }
+    else if (['exec', 'top', 'reg'].includes(me.role)) { view = 'qrcheck'; stopPoll(); document.body.classList.remove('screen-mode'); render(); scrollTo(0, 0); return; }
   }
   if (h === 'view') { $('#view').focus(); history.replaceState(null, '', '#' + view); return; }
   const allowed = navFor().map((x) => x[0]).concat(me && me.role !== 'screen' ? ['inbox'] : []);
@@ -143,7 +147,7 @@ function wordmark(c, big) {
 function shell() {
   const br = $('#brand'); if (br && !br.dataset.done && pub) { br.innerHTML = `<span class="emb">${LOGO}</span>${wordmark(pub.competition)}`; br.dataset.done = '1'; }
   $('#nav').innerHTML = navFor().map(([k, n]) => `<a href="#${k}" ${k === view ? 'aria-current="page"' : ''}>${n}</a>`).join('');
-  renderTabs(); document.body.classList.toggle('authed', !!me);
+  renderTabs(); document.body.classList.toggle('authed', !!me); tickRegCd();
   $('#who').innerHTML = me ? `${me.role !== 'screen' ? `<a class="bell" href="#inbox" aria-label="الإشعارات${S.unread ? ': ' + S.unread + ' غير مقروءة' : ''}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>${S.unread ? `<b>${S.unread > 99 ? '99+' : S.unread}</b>` : ''}</a>` : ''}<span class="chip">${esc(me.name)} · <b>${esc(me.roleName)}</b>${me.sectionName && me.role !== 'contestant' ? ' · ' + esc(me.sectionName) : ''}</span><button class="btn sm ghost" data-act="logout">خروج</button>`
     : `<a class="btn sm gold" href="#login">تسجيل الدخول</a>`;
 }
@@ -175,7 +179,24 @@ const stTag = (s, n) => `<span class="tag ${ST_TAG[s] || ''}">${esc(n || meta.re
 const opts = (arr, sel, ph) => (ph !== undefined ? `<option value="">${esc(ph)}</option>` : '') + arr.map(([v, n]) => `<option value="${esc(v)}" ${String(v) === String(sel) ? 'selected' : ''}>${esc(n)}</option>`).join('');
 const catName = (id) => (pub.categories.find((c) => c.id === id) || {}).name || '';
 const entryChips = (es) => `<span class="chips">${es.filter((e) => e.status === 'active').map((e) => `<span class="tag plum">${esc(e.branchName)}${e.trackName ? ' · ' + esc(e.trackName) : ''}</span>`).join('')}</span>`;
-async function refreshPublic() { pub = await api('/public'); }
+async function refreshPublic() { pub = await api('/public'); syncClock(); }
+// عداد انتهاء التسجيل: يظهر للجميع ما دام التسجيل مفتوحًا وله موعد إغلاق (عدا شاشة الانتظار)
+let skew = 0, cdT = null;
+function syncClock() { if (pub && pub.now) skew = pub.now - Date.now(); tickRegCd(); }
+function tickRegCd() {
+  const el = $('#regcd'); if (!el) return;
+  const c = pub && pub.competition, end = c && c.regCloseAt;
+  const left = end ? end - (Date.now() + skew) : 0;
+  const show = !!(c && c.state && c.state.open && end && left > 0 && !(me && me.role === 'screen') && view !== 'screen');
+  el.hidden = !show; document.body.classList.toggle('has-cd', show);
+  if (!show) { if (c && c.state && c.state.open && end && left <= 0 && !tickRegCd.done) { tickRegCd.done = 1; refreshPublic().then(render).catch(() => {}); } return; }
+  const s = Math.floor(left / 1000), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
+  const u = (n, w) => `<span class="cd-u"><b>${String(n).padStart(2, '0')}</b><small>${w}</small></span>`;
+  const html = `<span class="cd-l">ينتهي التسجيل بعد</span><span class="cd-v">${u(d, 'يوم')}${u(h, 'ساعة')}${u(m, 'دقيقة')}${u(x, 'ثانية')}</span><span class="cd-d">${esc(dateLabel(c.regClose))}</span>`;
+  if (el.innerHTML !== html) el.innerHTML = html;
+  el.classList.toggle('soon', left < 3 * 86400000);
+}
+cdT = setInterval(tickRegCd, 1000);
 
 // ---------- تعريف المسابقة ----------
 function vHome() {
@@ -263,7 +284,8 @@ async function vMy() {
   S.my = await api('/my');
   S.myQ = S.my.registration ? (await api('/my/queue')).tickets : [];
   S.myR = S.my.registration ? (await api('/my/results')).results : [];
-  S.mySch = S.my.registration ? (await api('/my/schedule')).rows : [];
+  S.myFb = S.my.registration ? (await api('/my/feedback')).reports : [];
+  { const ms = S.my.registration ? await api('/my/schedule') : { rows: [] }; S.mySch = ms.rows; S.myCer = ms.ceremony || null; }
   S.myM = S.my.registration ? (await api('/my/materials')).rows : [];
   S.myD = S.my.registration ? (await api('/my/draws')).rows : [];
   S.myDay = S.my.registration ? (await api('/my/day')).days : [];
@@ -283,10 +305,11 @@ async function vMy() {
     <div class="acts">${m.canEdit ? '<button class="btn pri" data-act="wz-edit">تعديل التسجيل</button>' : ''}${m.canWithdraw ? '<button class="btn badb" data-act="withdraw">الانسحاب من المسابقة</button>' : ''}</div></div>
   ${S.myQr ? `<div class="card qrcard"><div class="qrimg">${S.myQr.svg}</div><div><h2>رمز الحضور</h2><p>اعرض هذا الرمز في الاستقبال يوم التصفيات وقبل النهائي والنهائي، فيُسجَّل حضورك بمسحه. يمكنك حفظ صورة للشاشة لاستخدامه دون إنترنت.</p>
     <p class="note">${esc(m.person.fullName)}</p><div class="acts"><button class="btn sm" data-act="qr-big">تكبير الرمز</button></div></div></div>` : ''}
+  ${S.myCer && S.myCer.startsAt ? `<div class="card cermy"><span class="cer-ic" aria-hidden="true">✦</span><div><h2>الحفل الختامي</h2><p><b>${esc(S.myCer.when)}</b> · ${esc(S.myCer.location)}</p>${S.myCer.note ? `<p class="note">${esc(S.myCer.note)}</p>` : ''}</div></div>` : ''}
   <div class="grid2"><div class="card"><div class="status"><span class="big">${esc(r.statusName)}</span></div>
     <p class="note">سُجّلت ${esc(fmt(r.createdAt))}${r.updatedAt !== r.createdAt ? ' · آخر تحديث ' + esc(fmt(r.updatedAt)) : ''}</p>
     <h3>مشاركاتي (${active.length})</h3>
-    ${active.map((e) => { const t = (S.myQ || []).find((x) => x.entryId === e.id); return `<div class="entry"><b>${esc(e.branchName)}${e.trackName ? ' · ' + esc(e.trackName) : ''}</b>${myTag(t, e.id)}<span class="cur">المقرر: ${esc(e.curriculum)}</span>${t && t.status === 'called' ? `<p class="callnow">تم نداؤك: توجّه الآن إلى ${esc(t.committee)}${t.hall ? ' — ' + esc(t.hall) : ''}</p>` : ''}${myDraws(e.id)}${myMaterials(e.id)}${(S.myR || []).filter((x) => x.entryId === e.id).map((x) => `<p class="myres">${esc(x.stageName)}: <b>${n2(x.total)}</b> من ${n2(x.max)} · الترتيب ${x.rank} من ${x.count}${x.nextStageName && x.qualified != null ? ` · ${x.qualified ? `<span class="tag ok">متأهل إلى ${esc(x.nextStageName)}</span>` : `<span class="tag">لم يتأهل إلى ${esc(x.nextStageName)}</span>`}` : ''}</p>`).join('')}</div>`; }).join('') || '<p class="note">لا توجد مشاركات قائمة.</p>'}
+    ${active.map((e) => { const t = (S.myQ || []).find((x) => x.entryId === e.id); return `<div class="entry"><b>${esc(e.branchName)}${e.trackName ? ' · ' + esc(e.trackName) : ''}</b>${myTag(t, e.id)}<span class="cur">المقرر: ${esc(e.curriculum)}</span>${t && t.status === 'called' ? `<p class="callnow">تم نداؤك: توجّه الآن إلى ${esc(t.committee)}${t.hall ? ' — ' + esc(t.hall) : ''}</p>` : ''}${myDraws(e.id)}${myMaterials(e.id)}${(S.myR || []).filter((x) => x.entryId === e.id).map((x) => `<p class="myres">${esc(x.stageName)}: <b>${n2(x.percent)}٪</b>${x.nextStageName && x.qualified != null ? ` · ${x.qualified ? `<span class="tag ok">متأهل إلى ${esc(x.nextStageName)}</span>` : `<span class="tag">لم يتأهل إلى ${esc(x.nextStageName)}</span>`}` : ''}</p>`).join('')}${(S.myFb || []).filter((x) => x.entryId === e.id).map((x) => `<div class="fbmy"><b>تقرير لجنة التحكيم · ${esc(x.stageName)}</b><p>${esc(x.text)}</p></div>`).join('')}</div>`; }).join('') || '<p class="note">لا توجد مشاركات قائمة.</p>'}
     ${old.length ? `<details><summary class="note">مشاركات ملغاة (${old.length})</summary>${old.map((e) => `<div class="entry off"><b>${esc(e.branchName)}${e.trackName ? ' · ' + esc(e.trackName) : ''}</b><span class="tag">ملغاة</span><span class="cur">${esc(e.curriculum)}</span></div>`).join('')}</details>` : ''}</div>
   <div class="card"><h3>ملفي</h3><dl class="kv"><dt>الاسم</dt><dd>${esc(m.person.fullName)}</dd><dt>رقم الهوية</dt><dd class="ltr">${esc(m.person.nationalId)}</dd><dt>سنة الميلاد</dt><dd>${esc(r.birthYear)}</dd><dt>الفئة</dt><dd>${esc(r.categoryName)}</dd><dt>القسم</dt><dd>${esc(r.sectionName)}</dd><dt>الهاتف</dt><dd class="ltr">${esc(m.person.phone)}</dd><dt>هاتف آخر</dt><dd class="ltr">${esc(m.person.phone2 || '—')}</dd></dl>
     <div class="acts"><button class="btn sm" data-act="phones">تحديث أرقام التواصل</button></div>
@@ -436,18 +459,18 @@ async function vRegs() {
     if (ts.length > 1) ts.forEach(([t, n]) => trackOpts.push([b.code + ':' + t, '— ' + b.name + ': ' + n]));
   }
   const pages = Math.max(1, Math.ceil(d.total / d.pageSize));
-  return `<div class="head"><div><h1>المسجلون</h1><p>${me.role === 'top' ? 'القسمان' : esc(me.sectionName)} · مرتبة أبجديًا${chief ? ' · اطلاع دون بيانات الاتصال' : ''}</p></div>
+  return `<div class="head"><div><h1>المسجلون</h1><p>${allSec() ? 'القسمان' : esc(me.sectionName)} · مرتبة أبجديًا${chief ? ' · اطلاع دون بيانات الاتصال' : ''}</p></div>
     ${canManage() ? `<div class="acts"><button class="btn" data-act="xl" data-href="/api/registrations.xlsx?${esc(regParams({ page: '' }))}" data-n="المسجلون.xlsx">تنزيل القائمة (Excel)</button></div>` : ''}</div>
   <div class="card"><form class="filters" data-form="regf" role="search">
     <input type="search" id="f-q" value="${esc(f.q)}" placeholder="${chief ? 'بحث بالاسم' : 'بحث بالاسم أو الهوية أو الهاتف'}" aria-label="بحث">
-    ${me.role === 'top' ? `<select id="f-section" aria-label="القسم">${opts(Object.entries(meta.sections), f.section, 'القسمان')}</select>` : ''}
+    ${allSec() ? `<select id="f-section" aria-label="القسم">${opts(Object.entries(meta.sections), f.section, 'القسمان')}</select>` : ''}
     <select id="f-category" aria-label="الفئة">${opts(pub.categories.map((c) => [c.id, c.name]), f.category, 'كل الفئات')}</select>
     <select id="f-branch" aria-label="الفرع">${opts(trackOpts, f.branch, 'كل الفروع')}</select>
     <select id="f-status" aria-label="الحالة">${opts([['accepted', 'مسجّل'], ['withdrawn', 'منسحب']], f.status, 'كل الحالات')}</select>
     <button class="btn pri" type="submit">بحث</button></form>
   <p class="note">${d.total} مسجّلًا</p>
-  ${d.rows.length ? `<div class="scroll"><table class="list stack"><thead><tr><th>الاسم</th>${chief ? '' : '<th>الهوية</th><th>الهاتف</th>'}${me.role === 'top' ? '<th>القسم</th>' : ''}<th>الفئة</th><th>المشاركات</th><th>الحالة</th><th>التاريخ</th></tr></thead><tbody>
-  ${d.rows.map((r) => `<tr class="click" data-act="reg" data-id="${r.id}" tabindex="0"><td><b>${esc(r.fullName)}</b>${r.isTest ? ' <span class="tag warn">تجريبي</span>' : ''}</td>${chief ? '' : `<td class="ltr">${esc(r.nationalId)}</td><td class="ltr">${esc(r.phone)}</td>`}${me.role === 'top' ? `<td>${esc(r.sectionName)}</td>` : ''}<td>${esc(r.categoryName)}</td><td>${entryChips(r.entries)}</td><td>${stTag(r.status, r.statusName)}</td><td class="n">${esc(fmtD(r.createdAt))}</td></tr>`).join('')}
+  ${d.rows.length ? `<div class="scroll"><table class="list stack"><thead><tr><th>الاسم</th>${chief ? '' : '<th>الهوية</th><th>الهاتف</th>'}${allSec() ? '<th>القسم</th>' : ''}<th>الفئة</th><th>المشاركات</th><th>الحالة</th><th>التاريخ</th></tr></thead><tbody>
+  ${d.rows.map((r) => `<tr class="click" data-act="reg" data-id="${r.id}" tabindex="0"><td><b>${esc(r.fullName)}</b>${r.isTest ? ' <span class="tag warn">تجريبي</span>' : ''}</td>${chief ? '' : `<td class="ltr">${esc(r.nationalId)}</td><td class="ltr">${esc(r.phone)}</td>`}${allSec() ? `<td>${esc(r.sectionName)}</td>` : ''}<td>${esc(r.categoryName)}</td><td>${entryChips(r.entries)}</td><td>${stTag(r.status, r.statusName)}</td><td class="n">${esc(fmtD(r.createdAt))}</td></tr>`).join('')}
   </tbody></table></div>
   <div class="pager"><span class="note">صفحة ${d.page} من ${pages}</span><div class="acts"><button class="btn sm" data-act="page" data-p="${d.page - 1}" ${d.page > 1 ? '' : 'disabled'}>السابق</button><button class="btn sm" data-act="page" data-p="${d.page + 1}" ${d.page < pages ? '' : 'disabled'}>التالي</button></div></div>`
     : '<div class="empty"><p>لا توجد تسجيلات مطابقة.</p></div>'}</div>`;
@@ -494,7 +517,7 @@ async function vDash() {
     <div class="kpi"><b>${by(s.byBranch, 'tafsir')}</b><span>في التفسير</span></div><div class="kpi"><b>${by(s.byStatus, 'withdrawn')}</b><span>منسحبون</span></div></div>
   ${top && !S.dash.section ? `<div class="card"><h2>حسب القسم</h2>${bars(s.bySection.map((x) => ({ k: meta.sections[x.k], n: x.n })), true)}${s.accounts != null ? `<p class="note">حسابات المتسابقين المنشأة: ${s.accounts}</p>` : ''}</div>` : ''}
   <div class="grid2"><div class="card"><h2>المشاركات حسب الفرع والمسار</h2>${bars(s.byTrack)}</div><div class="card"><h2>المسجلون حسب الفئة</h2>${bars(s.byCategory, true)}</div></div>
-  <div class="card"><div class="acts"><a class="btn pri" href="#regs">قائمة المسجلين</a></div></div>`;
+  ${me.role === 'reg' ? '<div class="card"><div class="acts"><a class="btn pri" href="#reception">الاستقبال والحضور</a></div></div>' : '<div class="card"><div class="acts"><a class="btn pri" href="#regs">قائمة المسجلين</a></div></div>'}`;
 }
 
 // ---------- إعداد الدورة (الإدارة العليا) ----------
@@ -564,8 +587,8 @@ function userForm(u) {
   <div class="row2"><div class="field"><label for="u-login">اسم المستخدم <span class="req">*</span></label><input id="u-login" class="ltr" value="${esc(u ? u.login : '')}" ${u ? 'readonly' : 'required'}><small>الرقم الشخصي، أو اسم بالإنجليزية مثل judge.ahmed</small></div>
   <div class="field"><label for="u-name">الاسم <span class="req">*</span></label><input id="u-name" value="${esc(u ? u.name : '')}" required></div></div>
   <div class="row2"><div class="field"><label for="u-r">الدور <span class="req">*</span></label><select id="u-r" required>${opts(roles, u ? u.role : '', 'اختر الدور…')}</select></div>
-  <div class="field"><label for="u-section">القسم <span class="req">*</span></label><select id="u-section">${opts(Object.entries(meta.sections), u ? u.section : '', 'القسمان (للإدارة العليا فقط)')}</select></div></div>
-  <div class="field" id="u-spec-f"><label for="u-spec">التخصص (للمحكم)</label><select id="u-spec">${opts(meta.specialties.map((s) => [s, s]), u ? u.specialty : '', 'اختر التخصص…')}</select></div>
+  <div class="field"><label for="u-section">القسم <span class="req">*</span></label><select id="u-section">${opts(Object.entries(meta.sections), u ? u.section : '', 'القسمان (للإدارة العليا ورئيس لجنة التحكيم)')}</select></div></div>
+  <div class="field" id="u-spec-f"><label for="u-spec">التخصص المعتاد (للمحكم، اختياري)</label><select id="u-spec">${opts(meta.specialties.map((s) => [s, s]), u ? u.specialty : '', 'اختر التخصص…')}</select></div>
   <div class="row2"><div class="field"><label for="u-phone">الهاتف</label><input id="u-phone" class="ltr" value="${esc(u ? u.phone : '')}"></div><div class="field"><label for="u-email">البريد</label><input id="u-email" class="ltr" type="email" value="${esc(u ? u.email : '')}"></div></div>
   <p class="note">الإدارة التنفيذية ورئيس التحكيم والمحكمون يرون قسمهم فقط. الإدارة العليا ترى القسمين.</p>
   <div class="acts"><button class="btn pri" type="submit">${u ? 'حفظ' : 'إنشاء الحساب'}</button><button class="btn" type="button" data-act="close">إلغاء</button></div></form>`);
@@ -610,16 +633,16 @@ async function vReception() {
   const row = (r) => {
     const el = r.entries.filter((e) => e.needsCommittee && (!e.ticket || e.ticket.status === 'cancelled'));
     const quick = el.length && el.every((e) => e.candidates.length === 1);
-    return `<tr><td><b>${esc(r.name)}</b>${me.role === 'top' ? `<br><small class="note">${esc(r.sectionName)}</small>` : ''}</td><td>${esc(r.category)}</td>
-    <td><div class="chips">${r.entries.map((e) => `<span class="ent"><b>${esc(e.branchName)}${e.trackName ? ' · ' + esc(e.trackName) : ''}</b>${e.day ? ` <span class="tag ${e.day.today ? 'ok' : 'warn'} day">${esc(e.day.name)} · ${esc(e.day.label)}${e.day.today ? '' : ' (ليس اليوم)'}</span>` : ''} ${!e.needsCommittee ? '<span class="tag">اختبار إلكتروني</span>' : e.ticket && e.ticket.status !== 'cancelled' ? tTag(e.ticket) + (e.ticket.status === 'needs_committee' && e.candidates.length === 1 ? ` <button class="btn sm pri" data-act="tk-assign" data-id="${e.ticket.id}" data-c="${e.candidates[0].id}">إلى ${esc(e.candidates[0].name)}</button>` : '') + (['waiting', 'needs_committee', 'no_show'].includes(e.ticket.status) ? ` <button class="btn link" data-act="tk-cancel" data-id="${e.ticket.id}">إلغاء</button>` : '') : '<span class="tag">لم يحضر</span>'}</span>`).join('')}</div></td>
+    return `<tr><td><b>${esc(r.name)}</b>${allSec() ? `<br><small class="note">${esc(r.sectionName)}</small>` : ''}</td><td>${esc(r.category)}</td>
+    <td><div class="chips">${r.entries.map((e) => `<span class="ent"><b>${esc(e.branchName)}${e.trackName ? ' · ' + esc(e.trackName) : ''}</b>${e.day ? ` <span class="tag ${e.day.today ? 'ok' : 'warn'} day">${esc(e.day.name)} · ${esc(e.day.label)}${e.day.today ? '' : ' (ليس اليوم)'}</span>` : ''} ${!e.needsCommittee ? '<span class="tag">اختبار إلكتروني</span>' : e.ticket && e.ticket.status !== 'cancelled' ? tTag(e.ticket) + (e.ticket.status === 'needs_committee' && e.candidates.length === 1 && me.role !== 'reg' ? ` <button class="btn sm pri" data-act="tk-assign" data-id="${e.ticket.id}" data-c="${e.candidates[0].id}">إلى ${esc(e.candidates[0].name)}</button>` : '') + (['waiting', 'needs_committee', 'no_show'].includes(e.ticket.status) ? ` <button class="btn link" data-act="tk-cancel" data-id="${e.ticket.id}">إلغاء</button>` : '') : '<span class="tag">لم يحضر</span>'}</span>`).join('')}</div></td>
     <td>${el.length ? `<button class="btn ${quick ? 'pri' : ''} sm" data-act="${quick ? 'ci-quick' : 'ci-open'}" data-id="${r.id}">${quick ? 'تثبيت الحضور' : 'تسجيل الحضور…'}</button>${quick && el.length > 1 ? ` <button class="btn link" data-act="ci-open" data-id="${r.id}">اختيار</button>` : ''}` : '<span class="tag ok">حاضر</span>'}</td></tr>`;
   };
-  return `<div class="head"><div><h1>الاستقبال وتسجيل الحضور</h1><p>${esc(d.stageName)} · ${me.role === 'top' ? (f.section ? esc(meta.sections[f.section]) : 'القسمان') : esc(me.sectionName)} · الأسماء مرتبة أبجديًا، والدور في الطابور بحسب وقت تثبيت الحضور</p></div><div class="acts"><a class="btn" href="#queues">الطوابير</a></div></div>
+  return `<div class="head"><div><h1>الاستقبال وتسجيل الحضور</h1><p>${esc(d.stageName)} · ${allSec() ? (f.section ? esc(meta.sections[f.section]) : 'القسمان') : esc(me.sectionName)} · الأسماء مرتبة أبجديًا، والدور في الطابور بحسب وقت تثبيت الحضور</p></div>${me.role === 'reg' ? '' : '<div class="acts"><a class="btn" href="#queues">الطوابير</a></div>'}</div>
   ${stageBar()}${S.stage !== 'prelim' ? `<div class="banner info">يظهر في ${esc(d.stageName)} المتأهلون بقرار معتمد فقط.</div>` : ''}
   <div class="scanbar"><button class="btn pri" data-act="qr-scan">مسح رمز QR لتسجيل الحضور</button><span class="note">يُسجَّل حضور ${esc(d.stageName)} فور المسح. يعمل بكاميرا الجهاز أو بقارئ رموز موصول.</span></div>
   <div class="kpis"><div class="kpi main"><b>${c.persons || 0}</b><span>حاضرون</span></div><div class="kpi"><b>${c.waiting || 0}</b><span>في الانتظار</span></div><div class="kpi"><b>${c.active || 0}</b><span>نودوا أو جارٍ اختبارهم</span></div><div class="kpi"><b>${c.done || 0}</b><span>انتهى اختبارهم</span></div><div class="kpi"><b>${c.needs || 0}</b><span>بانتظار تحديد اللجنة</span></div></div>
   <div class="card"><form class="filters" data-form="recf" role="search"><input type="search" id="rf-q" value="${esc(f.q)}" placeholder="ابحث بالاسم أو الهوية أو الهاتف" aria-label="بحث" autofocus>
-    ${me.role === 'top' ? `<select id="rf-section" aria-label="القسم">${opts(Object.entries(meta.sections), f.section, 'القسمان')}</select>` : ''}
+    ${allSec() ? `<select id="rf-section" aria-label="القسم">${opts(Object.entries(meta.sections), f.section, 'القسمان')}</select>` : ''}
     <select id="rf-category" aria-label="الفئة">${opts(pub.categories.map((x) => [x.id, x.name]), f.category, 'كل الفئات')}</select>
     <select id="rf-track" aria-label="المسار">${opts(trackOpts(f.category), f.track, 'كل المسارات')}</select>
     <select id="rf-state" aria-label="الحضور">${opts([...(S.stage === 'prelim' ? [['today', 'موزّعون على اليوم']] : []), ['absent', 'لم يحضروا'], ['present', 'حاضرون']], f.state, 'الجميع')}</select><button class="btn pri" type="submit">بحث</button></form>
@@ -645,23 +668,24 @@ async function doCheckin(regId, items) {
 const since = (t) => { if (!t) return ''; const m = Math.max(0, Math.round((Date.now() - t) / 60000)); return m < 1 ? 'الآن' : `منذ ${m} د`; };
 async function vQueues() {
   const q = S.q = S.q || { section: '' };
-  const d = await api('/queues?stage=' + S.stage + (me.role === 'top' && q.section ? '&section=' + q.section : ''));
+  const d = await api('/queues?stage=' + S.stage + (allSec() && q.section ? '&section=' + q.section : ''));
   startPoll(3000, repaint);
   const card = (c) => {
     const cur = c.current, w = c.waiting;
     let act = '';
     if (c.canOperate) {
       if (!cur) act = `<button class="btn pri big-btn" data-act="q-next" data-id="${c.id}" ${w.some((x) => !x.busy) ? '' : 'disabled'}>نداء التالي</button>`;
+      else if (cur.status === 'called' && cur.hifz && !cur.hifz.drawn) act = `<button class="btn gold big-btn" data-act="hz-draw" data-id="${cur.id}">اختيار المقطع</button><button class="btn" data-act="q-act" data-a="recall" data-id="${cur.id}">إعادة النداء</button><button class="btn badb" data-act="q-act" data-a="noshow" data-id="${cur.id}">لم يستجب</button>`;
       else if (cur.status === 'called') act = `<button class="btn pri" data-act="q-act" data-a="start" data-id="${cur.id}">بدء الاختبار</button><button class="btn" data-act="q-act" data-a="recall" data-id="${cur.id}">إعادة النداء</button><button class="btn badb" data-act="q-act" data-a="noshow" data-id="${cur.id}">لم يستجب</button>`;
       else act = `<button class="btn pri big-btn" data-act="q-act" data-a="finish" data-id="${cur.id}">إنهاء الاختبار</button>`;
     }
-    return `<article class="card qcard ${cur ? 'q-' + cur.status : ''}"><div class="qh"><div><h3>${esc(c.name)}</h3><span class="note">${esc(c.hall || '—')}${me.role === 'top' ? ' · ' + esc(c.sectionName) : ''}</span></div><span class="note">منتظر ${w.length} · انتهى ${c.done}</span></div>
-      <div class="qcur">${cur ? `<span class="tag ${TK[cur.status]}">${esc(cur.statusName)}${cur.calls > 1 ? ' · نداء ' + cur.calls : ''}</span><b>${esc(cur.name)}</b><small>${esc(cur.category)}${cur.trackName ? ' · ' + esc(cur.trackName) : ''} · ${since(cur.status === 'testing' ? cur.startedAt : cur.calledAt)}</small>` : '<span class="note">لا يوجد متسابق حالي</span>'}</div>
+    return `<article class="card qcard ${cur ? 'q-' + cur.status : ''}"><div class="qh"><div><h3>${esc(c.name)}</h3><span class="note">${esc(c.hall || '—')}${allSec() ? ' · ' + esc(c.sectionName) : ''}</span></div><span class="note">منتظر ${w.length} · انتهى ${c.done}</span></div>
+      <div class="qcur">${cur ? `<span class="tag ${TK[cur.status]}">${esc(cur.statusName)}${cur.calls > 1 ? ' · نداء ' + cur.calls : ''}</span><b>${esc(cur.name)}</b><small>${esc(cur.category)}${cur.trackName ? ' · ' + esc(cur.trackName) : ''} · ${since(cur.status === 'testing' ? cur.startedAt : cur.calledAt)}</small>${cur.hifz && cur.hifz.drawn ? `<span class="tag ok">النموذج ${cur.hifz.modelNo} · ${cur.hifz.parts} مقاطع · ظهر للمحكمين</span>` : ''}` : '<span class="note">لا يوجد متسابق حالي</span>'}</div>
       ${act ? `<div class="acts">${act}</div>` : ''}
       <ol class="qlist">${w.slice(0, 6).map((t) => `<li><span class="seq">${t.seq}</span><span>${esc(t.name)}</span>${t.busy ? '<span class="tag warn">في لجنة أخرى</span>' : ''}</li>`).join('') || '<li class="note">لا منتظرين</li>'}${w.length > 6 ? `<li class="note">و${w.length - 6} آخرون</li>` : ''}</ol></article>`;
   };
   return `<div class="head"><div><h1>${me.role === 'judge' ? 'طابور لجنتي' : 'الطوابير والنداء'}</h1><p>${esc(d.stageName)} · يتحدث تلقائيًا كل 3 ثوانٍ</p></div>
-    <div class="acts">${me.role === 'top' ? [['', 'القسمان'], ['M', 'الرجال'], ['F', 'النساء']].map(([k, n]) => `<button class="btn sm ${q.section === k ? 'pri' : ''}" data-act="qsec" data-s="${k}">${n}</button>`).join('') : ''}${['exec', 'chief', 'top'].includes(me.role) ? '<a class="btn sm" href="#screen">شاشة الانتظار</a>' : ''}</div></div>
+    <div class="acts">${allSec() ? [['', 'القسمان'], ['M', 'الرجال'], ['F', 'النساء']].map(([k, n]) => `<button class="btn sm ${q.section === k ? 'pri' : ''}" data-act="qsec" data-s="${k}">${n}</button>`).join('') : ''}${['exec', 'chief', 'top'].includes(me.role) ? '<a class="btn sm" href="#screen">شاشة الانتظار</a>' : ''}</div></div>
   ${stageBar()}
   ${d.needsCommittee.length ? `<div class="card warnbox"><h3>بانتظار تحديد اللجنة (${d.needsCommittee.length})</h3>${d.needsCommittee.map((t) => `<div class="acts needs"><span><b>${esc(t.name)}</b> · ${esc(t.branchName)}${t.trackName ? ' · ' + esc(t.trackName) : ''} · ${esc(t.category)} · #${t.seq}</span>
     ${t.candidates.length ? `<select id="as-${t.id}" aria-label="اللجنة">${opts(t.candidates.map((x) => [x.id, x.name]), t.candidates.length === 1 ? t.candidates[0].id : '', 'اختر اللجنة…')}</select><button class="btn sm pri" data-act="tk-assign" data-id="${t.id}">إسناد</button>` : '<span class="tag bad">لا توجد لجنة مطابقة: أنشئ لجنة من «اللجان»</span>'}</div>`).join('')}</div>` : ''}
@@ -671,28 +695,42 @@ async function vQueues() {
 // ---------- اللجان والتكليفات ----------
 async function vCommittees() {
   const q = S.cm = S.cm || { section: '' };
-  const [{ committees }, staff] = await Promise.all([api('/committees?stage=' + S.stage + (me.role === 'top' && q.section ? '&section=' + q.section : '')), ['exec', 'top'].includes(me.role) ? api('/staff').then((x) => x.staff) : Promise.resolve([])]);
+  const [{ committees }, staff] = await Promise.all([api('/committees?stage=' + S.stage + (allSec() && q.section ? '&section=' + q.section : '')), ['exec', 'top'].includes(me.role) ? api('/staff').then((x) => x.staff) : Promise.resolve([])]);
   S.committees = committees; S.staff = staff;
   const admin = ['exec', 'top'].includes(me.role);
-  const cov = admin ? (await api('/committees/coverage?stage=' + S.stage + (me.role === 'top' && q.section ? '&section=' + q.section : ''))).sections : [];
+  const cov = admin ? (await api('/committees/coverage?stage=' + S.stage + (allSec() && q.section ? '&section=' + q.section : ''))).sections : [];
   const covBanner = cov.map((x) => {
-    const sn = me.role === 'top' ? ` (${esc(x.sectionName)})` : '';
+    const sn = allSec() ? ` (${esc(x.sectionName)})` : '';
     return (x.conflicts.length ? `<div class="banner bad"><b>لجان يتداخل اختصاصها${sn}:</b> لكل مسار في كل فئة لجنة واحدة، ولا يُسجَّل تلقائيًا حضور من يقع في التداخل. صحّح اختصاص اللجنة من زر «تعديل»: مثلًا لجنة الفئة التي لمقرر الفئة وحده يُختار لها «مقرر الفئة» فقط، ولجنة الأجزاء يُختار لها مساراتها فقط.<ul>${x.conflicts.map((k) => `<li>${k.committees.map((m) => `«${esc(m.name)}» <small>(${esc(m.scope)})</small>`).join(' و')}<br><small>يشتركان في: ${k.cells.map(esc).join('، ')}</small></li>`).join('')}</ul></div>` : '')
       + (x.missing.length ? `<div class="banner warn"><b>مسارات بلا لجنة${sn}:</b> ${x.missing.map(esc).join('، ')}. يُسجَّل حضور أصحابها «بانتظار تحديد اللجنة» حتى تُضاف لجنتها.</div>` : '');
   }).join('');
   const card = (c) => {
     const pool = staff.filter((u) => u.section === c.section && !c.members.some((m) => m.userId === u.id));
-    return `<article class="card"><div class="qh"><div><h3>${esc(c.name)} ${c.active ? '' : '<span class="tag bad">موقوفة</span>'}</h3><span class="note">${esc(c.hall || 'بدون قاعة')} · ${esc(c.stageName)}${me.role === 'top' ? ' · ' + esc(c.sectionName) : ''}</span></div>
+    return `<article class="card"><div class="qh"><div><h3>${esc(c.name)} ${c.active ? '' : '<span class="tag bad">موقوفة</span>'}</h3><span class="note">${esc(c.hall || 'بدون قاعة')} · ${esc(c.stageName)}${allSec() ? ' · ' + esc(c.sectionName) : ''}</span></div>
       ${c.canAdmin ? `<div class="acts"><button class="btn sm" data-act="cm-edit" data-id="${c.id}">تعديل</button></div>` : ''}</div>
       <p class="note">${esc(c.branchName)}${c.trackNames.length ? ' · ' + c.trackNames.map(esc).join('، ') : ' · كل المسارات'} · ${c.categoryNames.length ? c.categoryNames.map(esc).join('، ') : 'كل الفئات'}</p>
-      <ul class="members">${c.members.map((m) => `<li><span>${esc(m.name)} <small class="note">${m.kind === 'judge' ? esc(m.specialty || 'محكم') : 'منسق النداء'}</small></span>${c.canAdmin ? `<button class="btn link" data-act="cm-unassign" data-id="${c.id}" data-u="${m.userId}" aria-label="إلغاء تكليف ${esc(m.name)}">إلغاء</button>` : ''}</li>`).join('') || '<li class="note">لا تكليفات بعد</li>'}</ul>
-      ${c.canAdmin && pool.length ? `<div class="acts"><select id="cm-u-${c.id}" aria-label="المستخدم">${opts(pool.map((u) => [u.id, u.name + ' — ' + (u.specialty || u.roleName)]), '', 'تكليف مستخدم…')}</select><select id="cm-k-${c.id}" aria-label="نوع التكليف">${opts([['judge', 'محكم'], ['coordinator', 'منسق النداء']], 'judge')}</select><button class="btn sm pri" data-act="cm-assign" data-id="${c.id}">تكليف</button></div>` : ''}</article>`;
+      ${seatsHtml(c, staff)}</article>`;
   };
   return `<div class="head"><div><h1>لجان التحكيم</h1><p>لكل مسار في كل فئة لجنة واحدة فقط في القسم، ويُسجَّل الحاضر فيها تلقائيًا. يمكن أن تختص لجنة بأكثر من مسار أو فئة. تظهر قاعتها على شاشة الانتظار.</p></div>
-    <div class="acts">${me.role === 'top' ? [['', 'القسمان'], ['M', 'الرجال'], ['F', 'النساء']].map(([k, n]) => `<button class="btn sm ${q.section === k ? 'pri' : ''}" data-act="cmsec" data-s="${k}">${n}</button>`).join('') : ''}${admin ? '<button class="btn pri" data-act="cm-new">إضافة لجنة</button>' : ''}</div></div>
+    <div class="acts">${allSec() ? [['', 'القسمان'], ['M', 'الرجال'], ['F', 'النساء']].map(([k, n]) => `<button class="btn sm ${q.section === k ? 'pri' : ''}" data-act="cmsec" data-s="${k}">${n}</button>`).join('') : ''}${admin ? '<button class="btn pri" data-act="cm-new">إضافة لجنة</button>' : ''}</div></div>
   ${stageBar()}${covBanner}
   ${admin && !staff.some((u) => u.role === 'judge') ? '<div class="banner info">لا توجد حسابات محكمين في القسم بعد. تنشئها الإدارة العليا من «الحسابات».</div>' : ''}
   <div class="qgrid">${committees.map(card).join('')}</div>`;
+}
+// مقاعد التحكيم في اللجنة: لكل تخصص محكم، ومنسق النداء
+function seatsHtml(c, staff) {
+  const inC = new Set(c.members.map((m) => m.userId)), judges = staff.filter((u) => u.section === c.section && u.role === 'judge' && !inC.has(u.id));
+  const filled = c.seats.filter((x) => x.judges.length).length, coords = c.members.filter((m) => m.kind === 'coordinator');
+  const stray = c.members.filter((m) => m.kind === 'judge' && !c.seats.some((x) => x.specialty === m.specialty));
+  const cpool = staff.filter((u) => u.section === c.section && ['coordinator', 'judge', 'exec'].includes(u.role) && !inC.has(u.id));
+  return `<div class="seats"><div class="seats-h"><b>المحكمون</b><span class="tag ${filled === c.seats.length ? 'ok' : 'warn'}">${filled} من ${c.seats.length}</span></div>
+    <ul class="members">${c.seats.map((x) => `<li class="seat ${x.judges.length ? '' : 'empty'}"><span class="sp">${esc(x.specialty.replace(/^محكم /, ''))}</span>
+      ${x.judges.length ? x.judges.map((j) => `<span class="who"><b>${esc(j.name)}</b>${c.canAdmin ? `<button class="btn link" data-act="cm-unassign" data-id="${c.id}" data-u="${j.userId}" aria-label="إلغاء تكليف ${esc(j.name)}">إلغاء</button>` : ''}</span>`).join('')
+        : c.canAdmin ? (judges.length ? `<span class="pickj"><select id="cm-s-${c.id}-${esc(x.specialty)}" aria-label="محكم ${esc(x.specialty)}">${opts([...judges].sort((a, b) => (b.specialty === x.specialty) - (a.specialty === x.specialty)).map((u) => [u.id, u.name + (u.specialty === x.specialty ? ' ✓' : u.specialty ? ` (${u.specialty.replace(/^محكم /, '')})` : '')]), '', 'اختر محكمًا…')}</select><button class="btn sm pri" data-act="cm-seat" data-id="${c.id}" data-sp="${esc(x.specialty)}">تكليف</button></span>` : '<span class="note">لا محكمون متاحون في القسم</span>') : '<span class="note">شاغر</span>'}</li>`).join('')}
+    ${stray.map((m) => `<li class="seat"><span class="sp">${esc(m.specialty || 'بلا تخصص')}</span><span class="who"><b>${esc(m.name)}</b> <span class="tag warn">تخصص لا يقابل استمارة في هذه اللجنة</span>${c.canAdmin ? `<button class="btn link" data-act="cm-unassign" data-id="${c.id}" data-u="${m.userId}">إلغاء</button>` : ''}</span></li>`).join('')}</ul>
+    <div class="seats-h"><b>منسق النداء</b></div>
+    <ul class="members">${coords.map((m) => `<li><span><b>${esc(m.name)}</b></span>${c.canAdmin ? `<button class="btn link" data-act="cm-unassign" data-id="${c.id}" data-u="${m.userId}" aria-label="إلغاء تكليف ${esc(m.name)}">إلغاء</button>` : ''}</li>`).join('') || '<li class="note">لا يوجد</li>'}</ul>
+    ${c.canAdmin && cpool.length ? `<div class="acts"><select id="cm-c-${c.id}" aria-label="منسق النداء">${opts(cpool.map((u) => [u.id, u.name + ' — ' + u.roleName]), '', 'إضافة منسق…')}</select><button class="btn sm" data-act="cm-coord" data-id="${c.id}">تكليف</button></div>` : ''}</div>`;
 }
 function committeeForm(c) {
   const branches = pub.branches.filter((b) => b.registrable && pub.curricula.some((x) => x.branch === b.code));
@@ -717,7 +755,7 @@ const SCR = { last: 0, first: true, sound: false, section: 'M', ctl: false, sec:
 // تفضيلات جهاز الشاشة: الصوت المختار لكل قسم (تُحفظ في المتصفح)
 try { SCR.voices = JSON.parse(localStorage.getItem('iqraScrVoices') || '{}'); } catch (e) {}
 async function vScreen() {
-  const d = await api('/screen?since=' + SCR.last + '&stage=' + S.stage + (me.role === 'top' ? '&section=' + SCR.section : ''));
+  const d = await api('/screen?since=' + SCR.last + '&stage=' + S.stage + (allSec() ? '&section=' + SCR.section : ''));
   SCR.sec = d.section;
   const fresh = SCR.first ? [] : d.calls.filter((c) => c.fresh).reverse();
   SCR.first = false; SCR.last = d.lastId;
@@ -729,11 +767,11 @@ async function vScreen() {
   return `<div class="scr-wrap"><div class="scr"><header class="scr-top"><div class="brandline"><span class="emb">${LOGO}</span>${wordmark(pub && pub.competition)}<span class="ctx">${esc(d.stageName)} · ${esc(d.sectionName)}</span></div>
     <div class="acts"><span class="clock">${new Date().toLocaleTimeString('ar-u-nu-latn', { hour: 'numeric', minute: '2-digit' })}</span></div></header>
   <div class="scr-ctl${SCR.ctl ? ' on' : ''}" role="toolbar" aria-label="أدوات تشغيل الشاشة">
-    ${me.role === 'top' ? `<button class="btn sm ghost" data-act="ssec">${SCR.section === 'M' ? 'عرض قسم النساء' : 'عرض قسم الرجال'}</button>` : ''}
+    ${allSec() ? `<button class="btn sm ghost" data-act="ssec">${SCR.section === 'M' ? 'عرض قسم النساء' : 'عرض قسم الرجال'}</button>` : ''}
     <select class="scr-stage" id="scr-stage" aria-label="المرحلة">${opts(STG, S.stage)}</select>
     <button class="btn sm ${SCR.sound ? 'gold' : 'ghost'}" data-act="sound">${SCR.sound ? 'النداء الصوتي مفعّل' : 'تفعيل النداء الصوتي'}</button>
     <select class="scr-stage" id="scr-voice" aria-label="صوت النداء">${voiceOpts(d.section)}</select><button class="btn sm ghost" data-act="voice-test">تجربة الصوت</button>
-    <button class="btn sm ghost" data-act="fs">ملء الشاشة</button>${me.role !== 'screen' ? `<a class="btn sm ghost" href="#${homeOf()}">خروج من الشاشة</a>` : ''}
+    <button class="btn sm ghost" data-act="fs">ملء الشاشة</button>${me.role !== 'screen' ? `<a class="btn sm ghost" href="#${homeOf()}">خروج من الشاشة</a>` : '<button class="btn sm ghost" data-act="logout">تسجيل الخروج</button>'}
     <small>تختفي هذه الأدوات تلقائيًا ولا يراها الحضور. حرّك الفأرة أو اضغط أي مفتاح لإظهارها.</small></div>
   <section class="scr-now${ln} ${top && top.fresh ? 'flash' : ''}">${top ? `<p class="lbl">${top.kind === 'recall' ? 'نداء متكرر' : 'النداء الحالي'}</p><h1>${esc(top.name)}</h1><p class="to">يتوجه إلى <b>${esc(top.committee)}</b>${top.hall ? ` · <b>${esc(top.hall)}</b>` : ''}</p>` : '<p class="lbl">قاعة الانتظار</p><h1>أهلًا بكم</h1><p class="to">ستظهر هنا أسماء المتسابقين عند نداء لجانهم</p>'}</section>
   <div class="scr-body"><div class="scr-grid ${kc}">${d.committees.map((k) => `<div class="scr-c ${k.current ? 's-' + k.current.status : ''}"><span class="scr-h">${esc(k.name)}<small>${esc(k.hall)}</small></span><b>${k.current ? esc(k.current.name) : '—'}</b><span class="scr-st">${k.current ? esc(k.current.statusName) : 'بانتظار النداء'} · منتظر ${k.waiting}</span></div>`).join('')}</div>
@@ -792,6 +830,52 @@ function showCtl() {
 // ---------- الرصد (المحكم) ----------
 const n2 = (x) => (x == null ? '—' : (Math.round(x * 100) / 100).toLocaleString('en-US', { maximumFractionDigits: 2 }));
 const EV = { none: ['', 'لم يبدأ'], draft: ['warn', 'مسودة'], submitted: ['ok', 'أُرسل'] };
+// مقاطع نموذج الحفظ بالرسم العثماني، والمفردة معلَّمة في آيتها مع معناها
+// o: { i: رقم المقطع في الاستمارة، marks: مواضع الخلل، click: يمكن التحديد، label: اسم نوع الخلل }
+function hifzPart(p, o = {}) {
+  const marks = o.marks || [], at = (s, a, w) => marks.filter((m) => m.s === s && m.a === a && m.w === w);
+  const word = (bl, a, w, i) => {
+    const ms = at(bl.surah, a.n, i), cls = [a.mark.includes(i) ? 'voc' : '', ms.length ? 'err' : '', o.click ? 'hw' : ''].filter(Boolean).join(' ');
+    const inner = esc(w) + (ms.length ? `<sup>${ms.length}</sup>` : '');
+    if (!cls) return inner;
+    const tip = ms.length ? ms.map((m) => o.label(m.k)).join('، ') : '';
+    return o.click ? `<span class="${cls}" data-act="hz-w" data-i="${o.i}" data-s="${bl.surah}" data-a="${a.n}" data-wi="${i}" role="button" tabindex="0"${tip ? ` title="${esc(tip)}"` : ''}>${inner}</span>` : `<span class="${cls}"${tip ? ` title="${esc(tip)}"` : ''}>${inner}</span>`;
+  };
+  return `<div class="hz-ph"><b>المقطع ${p.n}</b><span>${esc(p.label)}</span>${o.click ? '<small>اضغط على الكلمة لتحديد موضع الخلل ونوعه</small>' : ''}</div>
+    <div class="quran hz-text">${p.blocks.map((bl) => `${bl.bismillah ? `<span class="hz-bsm">${esc(bl.bismillah)}</span>` : ''}${p.blocks.length > 1 ? `<span class="hz-sn">سورة ${esc(bl.name)}</span>` : ''}${bl.ayat.map((a) => `${a.words.map((w, i) => word(bl, a, w, i)).join(' ')} <span class="ayn">﴿${a.n}﴾</span>`).join(' ')}`).join(' ')}</div>
+    <div class="hz-word"><span class="lab">معنى المفردة</span><b class="quran">${esc(p.word)}</b><span>${esc(p.meaning)}</span><small class="note">${esc(p.wordRef)}${p.bookPage ? ` · كلمات القرآن لمخلوف ص ${p.bookPage}` : ''}</small></div>`;
+}
+// قائمة أنواع الخلل من أقسام الاستمارة نفسها، لكلمة ضغطها المحكم في نص المقطع
+function hzPick(i, su, ay, w) {
+  const f = S.fm, R = f.rubric, p = f.hifz.parts[i];
+  let word = ''; for (const bl of p.blocks) if (bl.surah === su) { const a = bl.ayat.find((x) => x.n === ay); if (a) word = a.words[w]; }
+  const here = (((f.data.segments[i] || {}).marks) || []).map((m, j) => ({ ...m, j })).filter((m) => m.s === su && m.a === ay && m.w === w);
+  const lab = (k2) => { for (const g of R.groups) for (const it of g.items) if (it.k === k2) return `${it.n}${it.col ? ' — ' + it.col : ''}`; return k2; };
+  modal(`المقطع ${p.n} · الآية ${ay}`, `<p class="quran hz-pw">${esc(word)}</p>
+    ${here.length ? `<div class="hz-marks"><span class="lab">محدد على هذه الكلمة</span>${here.map((m) => `<span class="chip">${esc(lab(m.k))} <button type="button" class="x" data-act="hz-unmark" data-i="${i}" data-j="${m.j}" aria-label="إزالة">×</button></span>`).join('')}</div>` : ''}
+    ${R.groups.map((g) => `${g.n ? `<h3>${esc(g.n)}</h3>` : ''}${(() => { const by = []; for (const it of g.items) { const l = by[by.length - 1]; if (l && l.n === it.n) l.items.push(it); else by.push({ n: it.n, items: [it] }); } return by; })().map((x) => `<div class="hz-kind"><span>${esc(x.n)}</span><div class="acts">${x.items.map((it) => `<button type="button" class="btn sm" data-act="hz-mark" data-i="${i}" data-m='${esc(JSON.stringify({ s: su, a: ay, w, k: it.k }))}'>${esc(it.col || it.n)} <small>−${it.d}</small></button>`).join('')}</div></div>`).join('')}`).join('')}
+    <div class="acts"><button class="btn" data-act="close">إغلاق</button></div>`);
+}
+const HZ_SRC = '<p class="note">النص بالرسم العثماني من مشروع تنزيل (tanzil.net). المعاني من «كلمات القرآن: تفسير وبيان» لحسنين مخلوف.</p>';
+function hifzPanel(parts, big) {
+  return `<div class="hz ${big ? 'big' : ''}">${parts.map((p) => `<section class="hz-part">${hifzPart(p)}</section>`).join('')}${HZ_SRC}</div>`;
+}
+async function vHifz() {
+  const d = await api('/admin/hifz');
+  const total = d.curricula.reduce((a, c) => a + c.stages.reduce((x, s) => x + s.models.length, 0), 0);
+  return `<div class="head"><div><h1>مقاطع الحفظ</h1><p>نماذج اختبار الحفظ لكل مقرر في التصفيات والنهائي. يختار منسق اللجنة نموذجًا عشوائيًا بعد نداء المتسابق، فتظهر مقاطعه ومفرداتها للمحكمين وحدهم.</p></div>
+    <div class="acts"><button class="btn" data-act="xl" data-href="/api/admin/hifz.xlsx" data-n="نماذج الحفظ.xlsx">تنزيل النماذج (Excel)</button></div></div>
+  <div class="banner info">محتوى النماذج سري: يراه الإدارة العليا ورئيس التحكيم هنا، والمحكمون عند الاختبار فقط. لا يراه المنسق ولا المتسابق.</div>
+  ${d.canEdit ? `<div class="card"><h2>إضافة النماذج</h2>
+    <p>النماذج المعدّة للدورة ${d.prepared.competition}: ${d.prepared.models} نموذجًا (30 لكل مقرر في كل مرحلة)، والمعاني من ${esc(d.prepared.source)}.</p>
+    <div class="acts"><button class="btn pri" data-act="hz-prepared" data-mode="missing">${total ? 'تحميل المعدّة للمقررات التي بلا نماذج' : 'تحميل النماذج المعدّة'}</button>${total ? '<button class="btn" data-act="hz-prepared" data-mode="replace">استبدال الكل بالمعدّة</button>' : ''}</div>
+    <form data-form="hz-import"><h3>رفع النماذج من Excel</h3><p class="err" hidden></p>
+      <p class="note">نزّل النماذج الحالية واستخدمها نموذجًا: المسار، الفئة، المرحلة، النموذج، المقطع، من سورة، من آية، إلى سورة، إلى آية، المفردة، معناها، سورة المفردة، آية المفردة، صفحة الكتاب. تُستبدل نماذج كل مقرر ومرحلة وردت في الملف فقط، ويُفحص الملف كله قبل الحفظ.</p>
+      <div class="field"><label for="hz-f">الملف (xlsx)</label><input id="hz-f" type="file" accept=".xlsx" required></div><button class="btn pri" type="submit">رفع الملف</button></form></div>` : ''}
+  <div class="card"><h2>النماذج حسب المقرر</h2><div class="scroll"><table class="list stack"><thead><tr><th>المقرر</th>${d.curricula[0] ? d.curricula[0].stages.map((s) => `<th>${esc(s.stageName)}</th>`).join('') : ''}</tr></thead><tbody>
+    ${d.curricula.map((c) => `<tr><td><b>${esc(c.name)}</b><br><small class="note">${esc(c.content)}</small></td>${c.stages.map((s) => `<td>${s.models.length ? `<span class="tag ok">${s.models.length} نموذجًا</span> <span class="tag">اختير ${s.drawn}</span><details><summary>عرض النماذج</summary><div class="hz-list">${s.models.map((m) => `<button class="btn sm" data-act="hz-view" data-id="${m.id}" title="${esc(m.parts.map((p) => p.label).join(' | '))}">${m.no}</button>`).join('')}</div></details>` : '<span class="tag warn">لا نماذج</span>'}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>
+  <div class="card"><h2>آخر الاختيارات</h2>${d.recent.length ? `<div class="scroll"><table class="list stack"><thead><tr><th>المتسابق</th><th>المقرر</th><th>المرحلة</th><th>النموذج</th><th>اختاره</th><th>الوقت</th></tr></thead><tbody>${d.recent.map((x) => `<tr><td>${esc(x.name)}${allSec() ? ` <small class="note">${esc(x.sectionName)}</small>` : ''}</td><td>${esc(x.curriculum)}</td><td>${esc(x.stageName)}</td><td>${x.modelNo}</td><td>${esc(x.by || '')}</td><td>${esc(fmt(x.at))}</td></tr>`).join('')}</tbody></table></div>` : '<p class="empty">لم يُختر نموذج بعد.</p>'}</div>`;
+}
 async function vGrade() {
   if (S.fm) return gradeForm();
   const d = await api('/judge/work?stage=' + S.stage);
@@ -805,7 +889,7 @@ async function vGrade() {
 async function openForm(ticketId) {
   const d = await api('/judge/form/' + ticketId);
   const data = d.evaluation ? JSON.parse(JSON.stringify(d.evaluation.data)) : {};
-  if (d.rubric.kind === 'segments' && !Array.isArray(data.segments)) data.segments = [{}, {}, {}];
+  if (d.rubric.kind === 'segments' && !Array.isArray(data.segments)) data.segments = [...Array(d.rubric.segments || 3)].map(() => ({}));
   if (d.rubric.kind === 'criteria') data.deductions = data.deductions || {};
   if (d.rubric.kind === 'matrix') data.rows = data.rows || {};
   S.fm = { ticketId, ...d, data, version: d.evaluation ? d.evaluation.version : null, locked: d.evaluation && d.evaluation.status === 'submitted', dirty: false, big: false };
@@ -815,8 +899,14 @@ async function openForm(ticketId) {
 function fmCalc() {
   const f = S.fm, R = f.rubric, d = f.data, num = (v) => Math.max(0, parseInt(v, 10) || 0);
   if (R.kind === 'segments') {
-    let raw = 0; const g = R.groups.map((gr) => { let ded = 0; for (let i = 0; i < R.segments; i++) for (const it of gr.items) ded += num((d.segments[i] || {})[it.k]) * it.d; const min = (gr.floor || 0) * gr.base, net = Math.max(min, gr.base - ded); raw += net; return { n: gr.n || '', base: gr.base, ded, net, min, floored: gr.base - ded < min }; });
-    return { raw, base: R.base, groups: g };
+    let raw = 0; const g = R.groups.map((gr) => {
+      const per = [...Array(R.segments).keys()].map((i) => gr.items.reduce((a, it) => a + num((d.segments[i] || {})[it.k]) * it.d, 0)), ded = per.reduce((a, b) => a + b, 0), min = (gr.floor || 0) * gr.base;
+      if (R.average) { const nets = per.map((x) => Math.max(min, gr.base - x)), net = nets.reduce((a, b) => a + b, 0) / nets.length; raw += net; return { n: gr.n || '', base: gr.base, ded, net, min, floored: per.some((x) => gr.base - x < min), nets, avg: true }; }
+      const net = Math.max(min, gr.base - ded); raw += net; return { n: gr.n || '', base: gr.base, ded, net, min, floored: gr.base - ded < min }; });
+    const PS = f.hifz && f.hifz.drawn && R.extra && R.extra.perSegment; let vocab = null, vocabAnswered = 0;
+    if (PS) { const segs = d.segments.slice(0, R.segments); vocabAnswered = segs.filter((x) => x && typeof x[PS.k] === 'boolean').length;
+      if (vocabAnswered === R.segments) { const ok = segs.filter((x) => x[PS.k] === true).length, sc = PS.scale[R.segments]; vocab = { correct: ok, of: R.segments, score: sc ? sc[ok] : Math.round((ok / R.segments) * R.extra.max * 2) / 2 }; } }
+    return { raw, base: R.base, groups: g, vocab, vocabAnswered, vocabMissing: !!PS && vocabAnswered < R.segments };
   }
   if (R.kind === 'criteria') { let sum = 0, miss = 0; for (const c of R.criteria) { if (d[c.k] == null || d[c.k] === '') miss++; else sum += +d[c.k]; } const ded = R.deductions.reduce((a, x) => a + num(d.deductions[x.k]), 0); const min = (R.floor || 0) * R.base; return { raw: Math.max(min, sum - ded), base: R.base, sum, ded, miss, min, floored: !miss && sum - ded < min }; }
   const base = ((R.baseByStage || {})[f.stage] || R.base)[f.track]; let ded = 0;
@@ -831,11 +921,28 @@ function gradeForm() {
   if (R.kind === 'segments') {
     const items = R.groups.flatMap((g) => g.items.map((it) => ({ ...it, g: g.n })));
     const heads = []; for (const it of items) { const last = heads[heads.length - 1]; if (last && last.n === it.n) last.span++; else heads.push({ n: it.n, span: 1, col: it.col }); }
-    body = `<div class="scroll"><table class="grid-form"><thead><tr><th rowspan="2">${esc(R.segLabel || 'المقطع')}</th>${heads.map((h) => `<th colspan="${h.span}">${esc(h.n)}</th>`).join('')}</tr>
-      <tr>${items.map((it) => `<th>${esc(it.col || '—')}<small>−${it.d}</small></th>`).join('')}</tr></thead><tbody>
-      ${[...Array(R.segments).keys()].map((i) => `<tr><th>${i + 1}</th>${items.map((it) => `<td>${ctr(`s.${i}.${it.k}`, (d.segments[i] || {})[it.k], lock)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
-    <div class="calc">${k.groups.map((g) => `<span>${g.n ? esc(g.n) + ': ' : ''}الخصم ${n2(g.ded)} · الصافي <b>${n2(g.net)}</b> من ${g.base}${g.min ? ` · الحد الأدنى ${n2(g.min)}${g.floored ? ' (طُبِّق)' : ''}` : ''}</span>`).join('')}</div>
-    ${R.extra ? `<div class="field"><span class="lab">${esc(R.extra.n)} <span class="req">*</span></span><div class="acts" role="radiogroup">${R.extra.options.map((o) => `<label class="check opt"><input type="radio" name="fx" data-fx="${R.extra.k}" value="${o}" ${d[R.extra.k] != null && d[R.extra.k] !== '' && +d[R.extra.k] === o ? 'checked' : ''} ${lock ? 'disabled' : ''}>${o}</label>`).join('')}</div><small>تُضاف فوق المجموع.</small></div>` : ''}`;
+    const thead = (lab) => `<thead><tr><th rowspan="2">${esc(lab)}</th>${heads.map((h) => `<th colspan="${h.span}">${esc(h.n)}</th>`).join('')}</tr>
+      <tr>${items.map((it) => `<th>${esc(it.col || '—')}<small>−${it.d}</small></th>`).join('')}</tr></thead>`;
+    // كل خانة: العدد، وتحته الخصم بالدرجات، وكم منه محدد على كلمات المقطع
+    const row = (i) => `<tr><th>${i + 1}</th>${items.map((it) => {
+      const sg = d.segments[i] || {}, n = Math.max(0, parseInt(sg[it.k], 10) || 0), mk = (sg.marks || []).filter((m) => m.k === it.k).length;
+      const fl = f.flash && f.flash.i === i && f.flash.k === it.k;
+      return `<td class="${n ? 'has' : ''}${fl ? ' flash' : ''}">${ctr(`s.${i}.${it.k}`, sg[it.k], lock)}${n ? `<span class="dd">−${n2(n * it.d)}</span>` : ''}${mk ? `<span class="fromtext" title="محدد على كلمات المقطع">${mk} من النص</span>` : ''}</td>`;
+    }).join('')}</tr>`;
+    const segDed = (i) => items.reduce((a, it) => a + Math.max(0, parseInt((d.segments[i] || {})[it.k], 10) || 0) * it.d, 0);
+    const hz = f.hifz && f.hifz.drawn ? f.hifz.parts : null, PS = hz && R.extra && R.extra.perSegment;
+    // الحفظ: يُرصد كل مقطع تحته مباشرة، بعد سماعه
+    const itemLabel = (k2) => { const it = items.find((x) => x.k === k2); return it ? `${it.n}${it.col ? ' — ' + it.col : ''}` : k2; };
+    const wordOf = (p, m) => { for (const bl of p.blocks) if (bl.surah === m.s) { const a = bl.ayat.find((x) => x.n === m.a); if (a) return a.words[m.w] || ''; } return ''; };
+    const marksList = (p, i) => { const ms = (d.segments[i] || {}).marks || []; return ms.length ? `<div class="hz-marks"><span class="lab">مواضع الخلل (${ms.length})</span>${ms.map((m, j) => `<span class="chip"><b class="quran">${esc(wordOf(p, m))}</b> <small>آية ${m.a}</small> · ${esc(itemLabel(m.k))}${lock ? '' : ` <button type="button" class="x" data-act="hz-unmark" data-i="${i}" data-j="${j}" aria-label="إزالة الموضع">×</button>`}</span>`).join('')}</div>` : ''; };
+    body = hz ? `<div class="hz ${f.big ? 'big' : ''}">${hz.map((p, i) => `<section class="hz-part">${hifzPart(p, { i, marks: (d.segments[i] || {}).marks, click: !lock, label: itemLabel })}
+        <div class="hz-score"><div class="hz-st"><b>تقييم المقطع ${p.n}</b><span class="hz-sd ${segDed(i) ? 'on' : ''}">خصم المقطع <b>${segDed(i) ? '−' : ''}${n2(segDed(i))}</b>${R.average ? ` · درجة المقطع <b class="ok">${n2(k.groups[0].nets[i])}</b> من ${R.groups[0].base}` : ''}</span></div>
+        <div class="scroll"><table class="grid-form">${thead('المقطع')}<tbody>${row(i)}</tbody></table></div>${marksList(p, i)}
+        ${PS ? `<div class="hz-vocab"><span>جواب المفردة «<b class="quran">${esc(p.word)}</b>»</span><div class="seg2" role="radiogroup" aria-label="جواب المفردة ${p.n}">${[[true, 'صحيحة'], [false, 'خاطئة']].map(([v, l]) => `<button type="button" class="btn sm ${(d.segments[i] || {})[PS.k] === v ? (v ? 'okb on' : 'badb on') : ''}" data-act="fm-vocab" data-i="${i}" data-v="${v}" role="radio" aria-checked="${(d.segments[i] || {})[PS.k] === v}" ${lock ? 'disabled' : ''}>${l}</button>`).join('')}</div></div>` : ''}</div></section>`).join('')}${HZ_SRC}</div>`
+      : `<div class="scroll"><table class="grid-form">${thead(R.segLabel || 'المقطع')}<tbody>
+      ${[...Array(R.segments).keys()].map(row).join('')}</tbody></table></div>`;
+    body += `<div class="calc">${k.groups.map((g) => g.avg ? `<span>درجات المقاطع: ${g.nets.map((x) => n2(x)).join(' + ')} · المتوسط <b>${n2(g.net)}</b> من ${g.base}</span>` : `<span>${g.n ? esc(g.n) + ': ' : ''}الخصم ${n2(g.ded)} · الصافي <b>${n2(g.net)}</b> من ${g.base}${g.min ? ` · الحد الأدنى ${n2(g.min)}${g.floored ? ' (طُبِّق)' : ''}` : ''}</span>`).join('')}</div>
+    ${PS ? `<div class="calc"><span>${esc(R.extra.n)}: ${k.vocab ? `${k.vocab.correct} صحيحة من ${k.vocab.of} · الدرجة <b>${n2(k.vocab.score)}</b> من ${R.extra.max}` : `حُدد ${k.vocabAnswered || 0} من ${R.segments}`}</span><small>تُضاف فوق المجموع.</small></div>` : R.extra ? `<div class="field"><span class="lab">${esc(R.extra.n)} <span class="req">*</span></span><div class="acts" role="radiogroup">${R.extra.options.map((o) => `<label class="check opt"><input type="radio" name="fx" data-fx="${R.extra.k}" value="${o}" ${d[R.extra.k] != null && d[R.extra.k] !== '' && +d[R.extra.k] === o ? 'checked' : ''} ${lock ? 'disabled' : ''}>${o}</label>`).join('')}</div><small>تُضاف فوق المجموع.</small></div>` : ''}`;
   } else if (R.kind === 'criteria') {
     body = `<div class="scroll"><table class="list crit"><thead><tr><th>المعيار</th><th class="n">الدرجة المقررة</th><th>الدرجة المستحقة</th><th>المقياس</th></tr></thead><tbody>
       ${R.criteria.map((cr) => `<tr><td><b>${esc(cr.n)}</b>${cr.group ? `<br><small class="note">${esc(cr.group)}</small>` : ''}</td><td class="n">${cr.max}</td><td><select data-fc="${cr.k}" ${lock ? 'disabled' : ''} aria-label="${esc(cr.n)}">${opts(cr.options.map((o) => [o, o]), d[cr.k] ?? '', 'اختر الدرجة')}</select></td><td class="desc">${esc(cr.desc)}</td></tr>`).join('')}</tbody></table></div>
@@ -853,11 +960,11 @@ function gradeForm() {
   }
   return `<div class="head"><div><h1>${esc(R.title)}</h1><p>${esc(c.name)} · ${esc(c.category)} · ${esc(c.branchName)}${c.trackName ? ' · ' + esc(c.trackName) : ''} · ${esc(c.stageName)} · ${esc(c.committee)}${f.slot > 1 ? ' · المحكم ' + f.slot : ''}</p></div><div class="acts"><button class="btn" data-act="fm-back">رجوع إلى القائمة</button></div></div>
   <div class="card"><p class="note">المقرر: ${esc(c.curriculum)} — ${esc(R.note)}</p>${!f.mine ? '<div class="banner">هذه الخانة يرصدها محكم آخر في اللجنة.</div>' : ''}${lock ? '<div class="banner info">أُرسل التقييم وأُقفل. لإعادة فتحه تواصل مع رئيس لجنة التحكيم.</div>' : ''}
-  <p class="err" hidden></p>${body}
+  <p class="err" hidden></p>${f.hifz ? (f.hifz.drawn ? `<div class="hz-head"><h2>مقاطع الاختبار · النموذج ${f.hifz.modelNo}</h2><button type="button" class="btn sm" data-act="fm-big">${f.big ? 'تصغير الخط' : 'تكبير الخط'}</button></div>${R.kind === 'segments' ? '' : hifzPanel(f.hifz.parts, f.big)}` : `<div class="banner">${f.hifz.needed ? 'لم يختر منسق اللجنة مقطع هذا المتسابق بعد.' : 'لا توجد نماذج حفظ لهذا المقرر في هذه المرحلة.'}</div>`) : ''}${body}
   <div class="field"><label for="fm-note">${R.key === 'tilawa_waqf' ? 'التقرير والملاحظات (مواضع الموارد)' : 'ملاحظات المحكم'}</label><textarea id="fm-note" data-fgn maxlength="2000" ${lock ? 'readonly' : ''}>${esc(d.note || '')}</textarea></div>
-  <div class="total-bar"><span>درجتك في هذه الاستمارة</span><b>${n2(k.raw)}</b><span>من ${k.base}</span>${R.extra && d[R.extra.k] != null && d[R.extra.k] !== '' ? `<span>· ${esc(R.extra.n)} ${d[R.extra.k]}</span>` : ''}</div>
+  <div class="total-bar"><span>درجتك في هذه الاستمارة</span><b>${n2(k.raw)}</b><span>من ${k.base}</span>${k.vocab ? `<span>· ${esc(R.extra.n)} ${n2(k.vocab.score)}</span>` : R.extra && !(f.hifz && f.hifz.drawn && R.extra.perSegment) && d[R.extra.k] != null && d[R.extra.k] !== '' ? `<span>· ${esc(R.extra.n)} ${d[R.extra.k]}</span>` : ''}</div>
   ${lock || !f.mine ? '' : `<label class="check"><input type="checkbox" id="fm-ok">راجعت الاستمارة، وأرغب في إرسالها (لا تُعدَّل بعد الإرسال)</label>
-  <div class="acts"><button class="btn" data-act="fm-save">حفظ مسودة</button><button class="btn pri" data-act="fm-submit">إرسال التقييم</button>${f.dirty ? '<span class="tag warn">تعديلات غير محفوظة</span>' : f.version ? '<span class="tag ok">محفوظ على الخادم</span>' : ''}</div>`}</div>`;
+  <div class="acts"><button class="btn" data-act="fm-save">حفظ مسودة</button>${k.vocabMissing ? `<button class="btn pri" data-act="fm-submit" disabled>إرسال التقييم</button><span class="tag warn">حدّد جواب المفردة في كل المقاطع (${k.vocabAnswered} من ${R.segments})</span>` : '<button class="btn pri" data-act="fm-submit">إرسال التقييم</button>'}${f.dirty ? '<span class="tag warn">تعديلات غير محفوظة</span>' : f.version ? '<span class="tag ok">محفوظ على الخادم</span>' : ''}</div>`}</div>`;
 }
 function fmSet(path, v) {
   const f = S.fm, [t, a, b2] = path.split('.');
@@ -883,13 +990,14 @@ async function vResults() {
   const d = S.resData = await api('/results?' + qs + '&stage=' + S.stage);
   return `<div class="head"><div><h1>النتائج وكشف الترتيب</h1><p>${esc(d.stageName)} · تُحسب تلقائيًا من الاستمارات المرسلة، والمتعادلون يأخذون الترتيب نفسه. يظهر هنا من بدأ اختباره أو أنهاه.</p></div>
     <div class="acts"><button class="btn" data-act="xl" data-href="/api/results.xlsx?${esc(qs)}&stage=${S.stage}" data-n="كشف ${esc(STG.find((x) => x[0] === S.stage)[1])}.xlsx">تنزيل الكشف (Excel)</button></div></div>${stageBar()}
-  <div class="filters">${me.role === 'top' ? `<select id="rs-section" aria-label="القسم">${opts(Object.entries(meta.sections), q.section, 'القسمان')}</select>` : ''}<select id="rs-branch" aria-label="الفرع">${opts([['hifz', 'الحفظ'], ['tilawa', 'التلاوة']], q.branch, 'كل الفروع')}</select></div>
+  <div class="filters">${allSec() ? `<select id="rs-section" aria-label="القسم">${opts(Object.entries(meta.sections), q.section, 'القسمان')}</select>` : ''}<select id="rs-branch" aria-label="الفرع">${opts([['hifz', 'الحفظ'], ['tilawa', 'التلاوة']], q.branch, 'كل الفروع')}</select></div>
   ${d.groups.length ? d.groups.map((g, gi) => { const first = g.ranked[0] || g.pending[0]; const parts = first ? first.parts : []; const sh = g.sheet;
     const st = !sh ? '<span class="tag">محسوبة، لم تُعتمد</span>' : sh.stale ? '<span class="tag bad">تحتاج إعادة اعتماد</span>' : sh.status === 'published' ? `<span class="tag ok">منشورة · نسخة ${sh.version}</span>` : `<span class="tag info">معتمدة · نسخة ${sh.version}</span>`;
     const acts = [
       g.canApprove && (!sh || sh.stale) ? `<button class="btn sm pri" data-act="approve" data-g="${gi}">${sh ? 'إعادة اعتماد الكشف' : 'اعتماد الكشف'}</button>` : '',
       me.role === 'top' && sh && !sh.stale ? `<button class="btn sm" data-act="publish" data-id="${sh.id}" data-p="${sh.status === 'published' ? 0 : 1}">${sh.status === 'published' ? 'إيقاف النشر' : 'نشر للمتسابقين'}</button>` : '',
       g.nextStage && sh && !sh.stale ? `<button class="btn sm" data-act="qualify" data-g="${gi}">التأهل إلى ${esc(g.nextStageName)}…</button>` : '',
+      g.ranked.length ? `<button class="btn sm" data-act="fb-group" data-g="${gi}">تقارير المتسابقين</button>` : '',
     ].join('');
     return `<div class="card"><div class="qh"><div><h2>${esc(g.name)}</h2><p class="note">${esc(g.sectionName)} · المكتمل ${g.ranked.length} · غير المكتمل ${g.pending.length}${g.untested ? ` · لم يُختبر بعد ${g.untested}` : ''}${g.nextStage && g.qualifiedCount ? ` · المتأهلون إلى ${esc(g.nextStageName)}: ${g.qualifiedCount}` : ''}</p></div><div class="acts">${st}${acts}</div></div>
     ${g.untested && !g.ranked.length && !g.pending.length ? '<p class="note">لم يبدأ اختبار أحد في هذه المجموعة بعد.</p>' : ''}
@@ -898,6 +1006,13 @@ async function vResults() {
     ${g.pending.map((r) => `<tr class="click pend" data-act="res" data-id="${r.entryId}" tabindex="0"><td class="n">—</td><td><b>${esc(r.name)}</b><br><small class="note">بانتظار: ${r.missing.map((m) => esc(m.n)).join('، ')}</small></td>${g.allAges ? `<td>${esc(r.category)}</td>` : ''}${r.parts.map((p) => `<td class="n">${n2(p.value)}</td>`).join('')}<td class="n"><span class="tag warn">غير مكتملة</span></td></tr>`).join('')}
     </tbody></table></div></div>`; }).join('') : '<div class="card empty"><p>لا توجد نتائج بعد. تظهر هنا بعد حضور المتسابقين وبدء الرصد.</p></div>'}`;
 }
+// تأكيد مكتوب قبل إعلان نتائج النهائي والتفسير (تُعلن في الحفل الختامي)
+function finalConfirm(what, kind, id) {
+  modal('إعلان ' + what, `<form data-form="finalpub" data-k="${kind}" data-id="${id}"><p class="err" hidden></p>
+    <div class="banner warn"><b>تُعلن هذه النتائج في الحفل الختامي للمسابقة.</b> بعد النشر يراها المتسابقون في حساباتهم ويصلهم إشعار بها.</div>
+    <div class="field"><label for="fp-c">للتأكيد اكتب: <b>إعلان النتائج النهائية</b></label><input id="fp-c" autocomplete="off" required></div>
+    <div class="acts"><button class="btn pri" type="submit">نشر للمتسابقين</button></div></form>`);
+}
 function qualifyForm(g) {
   modal('التأهل إلى ' + g.nextStageName + ': ' + g.name, `<p class="note">يقترح النظام القائمة من الكشف المعتمد. التعادل على المقعد الأخير لا يُفصل آليًا، ويحتاج قرارًا صريحًا بسببه. أي قرار يخالف المقترح يُسجَّل استثناءً بسببه.</p>
   <form data-form="qprev" data-g="${S.resData.groups.indexOf(g)}"><p class="err" hidden></p><div class="row3"><div class="field"><label for="q-mode">القاعدة</label><select id="q-mode">${opts([['count', 'عدد المتأهلين'], ['score', 'حد الدرجة']], 'count')}</select></div>
@@ -905,12 +1020,18 @@ function qualifyForm(g) {
 }
 async function openResult(entryId) {
   const d = await api('/results/entry/' + entryId + '?stage=' + S.stage), c = d.contestant, r = d.result;
+  const fb = (await api('/feedback/entry/' + entryId + '?stage=' + S.stage)).report;
   modal(c.name, `<p class="note">${esc(c.category)} · ${esc(c.branchName)}${c.trackName ? ' · ' + esc(c.trackName) : ''} · ${esc(c.committee)} · ${esc(c.stageName)}</p><p class="err" hidden></p>
   <table class="review"><tbody>${r.parts.map((p) => `<tr><th>${esc(p.n)} (من ${p.weight})</th><td><b>${n2(p.value)}</b>${p.judges.length > 1 && p.judges.some((x) => x != null) ? ` <span class="note">المحكمون: ${p.judges.map(n2).join(' و')}${p.bases ? ' من ' + n2(p.bases[0]) : ''}</span>` : p.judges[0] != null && p.bases ? ` <span class="note">الخام ${n2(p.judges[0])} من ${n2(p.bases[0])}</span>` : ''}</td></tr>`).join('')}
   <tr><th>المجموع (من ${r.max})</th><td><b>${r.complete ? n2(r.total) : 'غير مكتمل'}</b></td></tr></tbody></table>
   <h3>الاستمارات</h3>${d.evaluations.map((e) => `<div class="entry"><b>${esc(e.title)}${e.slot > 1 ? ' · المحكم ' + e.slot : ''}</b><span class="tag ${EV[e.status][0]}">${EV[e.status][1]}</span>
     <span class="cur">${esc(e.judge)} · الخام ${n2(e.raw)} من ${n2(e.base)}${e.extra != null ? ' · المفردات ' + e.extra : ''}${e.submittedAt ? ' · ' + esc(fmt(e.submittedAt)) : ''}${e.revisions.length ? `<br>${e.revisions.map((v) => `أُعيد فتحه (${esc(v.actor)} · ${esc(fmt(v.at))}): كان ${n2(v.raw)}${v.extra != null ? ' / المفردات ' + v.extra : ''} — ${esc(v.reason)}`).join('<br>')}` : ''}</span>
-    ${e.status === 'submitted' ? `<div class="acts"><input id="ro-${e.id}" placeholder="سبب إعادة الفتح" aria-label="سبب إعادة الفتح"><button class="btn sm" data-act="reopen" data-id="${e.id}" data-e="${entryId}">إعادة فتح للمحكم</button></div>` : ''}</div>`).join('') || '<p class="note">لا توجد استمارات بعد.</p>'}`);
+    ${e.status === 'submitted' ? `<div class="acts"><input id="ro-${e.id}" placeholder="سبب إعادة الفتح" aria-label="سبب إعادة الفتح"><button class="btn sm" data-act="reopen" data-id="${e.id}" data-e="${entryId}">إعادة فتح للمحكم</button></div>` : ''}</div>`).join('') || '<p class="note">لا توجد استمارات بعد.</p>'}
+  <h3>تقرير المتسابق <small class="note">بلا درجات · يطّلع عليه المتسابق بعد نشر الكشف</small></h3>
+  ${fb.generated ? `<form data-form="fb" data-e="${entryId}"><p class="err" hidden></p><textarea id="fb-text" rows="5" aria-label="نص التقرير">${esc(fb.text)}</textarea>
+    <p class="note">${fb.edited ? `عُدّل يدويًا${fb.editedBy ? ' بواسطة ' + esc(fb.editedBy) : ''}${fb.editedAt ? ' · ' + esc(fmt(fb.editedAt)) : ''}. ` : 'نص مولَّد من استمارات التحكيم المرسلة، ويتحدّث تلقائيًا ما لم يُعدَّل. '}لا تُكتب فيه أرقام.</p>
+    <div class="acts"><button class="btn sm pri" type="submit">حفظ التقرير</button>${fb.edited ? `<button class="btn sm" type="button" data-act="fb-reset" data-e="${entryId}">استعادة النص المولَّد</button>` : ''}</div></form>`
+  : '<p class="note">يُعدّ التقرير بعد إرسال استمارات التحكيم.</p>'}`);
 }
 
 // ---------- اختبار التفسير: المتسابق ----------
@@ -924,7 +1045,7 @@ async function myTestsView() {
   ${d.tests.length ? d.tests.map((t) => `<div class="card"><div class="qh"><div><h2>${esc(t.title)}</h2><span class="note">${esc(t.kindName)}${t.reference ? ' · المرجع: ' + esc(t.reference) : ''}</span></div>
     <span class="tag ${t.attempt ? (t.attempt.status === 'submitted' ? 'ok' : 'warn') : t.window.open ? 'info' : ''}">${t.attempt ? (t.attempt.status === 'submitted' ? 'أُرسل' : 'قيد الحل') : esc(t.window.label)}</span></div>
     <dl class="kv"><dt>عدد الأسئلة</dt><dd>${t.questionCount}${t.mcqCount != null ? ` (${t.mcqCount} اختيار من متعدد، و${t.tfCount} صح أو خطأ)` : ''}</dd>${t.points != null ? `<dt>الدرجة</dt><dd>${n2(t.points)} لكل سؤال، والمجموع ${n2(t.max)}</dd>` : ''}<dt>المدة</dt><dd>${t.durationMin} دقيقة</dd>${t.opensAt ? `<dt>يبدأ</dt><dd>${esc(dt(t.opensAt))}</dd>` : ''}${t.closesAt ? `<dt>ينتهي</dt><dd>${esc(dt(t.closesAt))}</dd>` : ''}</dl>
-    ${t.result ? `<p class="myres">النتيجة: <b>${n2(t.result.score)}</b> من ${n2(t.result.max)}${t.result.rank ? ` · المركز <b>${t.result.rank}</b> من ${t.result.count}` : ''}${t.result.passed != null ? (t.result.passed ? ' · <span class="tag ok">ناجح</span>' : ' · <span class="tag">لم يبلغ حد النجاح</span>') : ''}</p>` : t.attempt && t.attempt.status === 'submitted' ? '<p class="note">تظهر النتيجة بعد نشرها.</p>' : ''}
+    ${t.result ? `<p class="myres">النتيجة: <b>${n2(t.result.percent)}٪</b>${t.result.passed != null ? (t.result.passed ? ' · <span class="tag ok">ناجح</span>' : ' · <span class="tag">لم يبلغ حد النجاح</span>') : ''}</p>` : t.attempt && t.attempt.status === 'submitted' ? '<p class="note">تظهر النتيجة بعد نشرها.</p>' : ''}
     <div class="acts">${t.attempt && t.attempt.status === 'in_progress' ? `<button class="btn pri" data-act="ex-open" data-id="${t.id}">متابعة الاختبار</button>` : !t.attempt && t.window.open ? `<button class="btn pri" data-act="ex-start" data-id="${t.id}" data-n="${t.durationMin}">ابدأ الاختبار</button>` : ''}</div></div>`).join('')
     : '<div class="card empty"><p>لا توجد اختبارات متاحة لمشاركاتك الآن. اختبار فرع التفسير لمسجلي الفرع، واختبار تفسير المقطع لمسجلي التلاوة.</p></div>'}`;
 }
@@ -939,7 +1060,7 @@ function examView() {
   }, 1000);
   const answered = e.questions.filter((q) => q.answer != null).length;
   return `<div class="exam-top"><div><b>${esc(e.title)}</b><span class="note">${esc(e.kindName)}</span></div>${done ? `<span class="tag ok">أُرسل${e.auto ? ' آليًا عند انتهاء الوقت' : ''}</span>` : `<span class="timer" id="ex-timer" aria-live="off">${mmss(left)}</span>`}<span class="note">أُجيب ${answered} من ${e.questions.length}</span></div>
-  ${done ? `<div class="card"><h2>أُرسل الاختبار</h2>${e.result ? `<p class="myres">النتيجة: <b>${n2(e.result.score)}</b> من ${n2(e.result.max)}</p>` : '<p>تظهر النتيجة بعد نشرها من إدارة المسابقة.</p>'}<button class="btn" data-act="ex-back">رجوع</button></div>` : ''}
+  ${done ? `<div class="card"><h2>أُرسل الاختبار</h2>${e.result ? `<p class="myres">النتيجة: <b>${n2(e.result.percent)}٪</b></p>` : '<p>تظهر النتيجة بعد نشرها من إدارة المسابقة.</p>'}<button class="btn" data-act="ex-back">رجوع</button></div>` : ''}
   <ol class="qs">${e.questions.map((q, i) => `${i === e.questions.findIndex((x) => x.type === q.type) && e.questions.some((x) => x.type !== q.type) ? `<li class="qsec"><h2>${q.type === 'mcq' ? 'أولًا: اختر الإجابة الصحيحة' : 'ثانيًا: صح أم خطأ'}</h2></li>` : ''}<li class="card q"><p class="qt"><b>${i + 1}.</b> ${esc(q.text)} <span class="note">(${q.points === 1 ? 'درجة' : q.points === 2 ? 'درجتان' : n2(q.points) + ' درجات'})</span></p>
     <div class="qo" role="radiogroup" aria-label="السؤال ${i + 1}">${q.options.map((o, k) => `<label class="opt-row"><input type="radio" name="q${q.id}" data-ex="${q.id}" value="${k}" ${q.answer === k ? 'checked' : ''} ${done ? 'disabled' : ''}>${esc(o)}</label>`).join('')}</div>
     ${done ? '' : `<span class="note" id="sv-${q.id}">${q.answer != null ? 'محفوظ على الخادم' : ''}</span>`}</li>`).join('')}</ol>
@@ -961,7 +1082,7 @@ async function testAdmin() {
   const top = me.role === 'top', review = ['top', 'chief'].includes(me.role);
   const [det, res] = await Promise.all([review ? api('/tests/' + S.testId) : Promise.resolve(null), api(`/tests/${S.testId}/results`)]);
   const t = res.test;
-  const qs = det ? det.questions : [];
+  const qs = det ? det.questions : []; S.qs = qs;
   return `<div class="head"><div><h1>${esc(t.title)}</h1><p>${esc(t.kindName)} · ${esc(t.curriculum)}</p></div><div class="acts"><button class="btn" data-act="t-back">كل الاختبارات</button></div></div>
   ${top ? `<details class="blk" ${t.status === 'draft' ? 'open' : ''}><summary>إعداد الاختبار</summary><form data-form="test" data-id="${t.id}"><p class="err" hidden></p>
     <div class="row2"><div class="field"><label for="t-title">العنوان</label><input id="t-title" value="${esc(t.title)}" required></div><div class="field"><label for="t-ref">الكتاب المرجعي ونسخته</label><input id="t-ref" value="${esc(t.reference)}"></div></div>
@@ -977,14 +1098,14 @@ async function testAdmin() {
       <div class="field"><label class="check"><input type="checkbox" id="tb-a"> اعتماد الأسئلة مباشرة</label><small>دون ذلك تنتظر مراجعة رئيس التحكيم.</small></div></div>
       <button class="btn pri" type="submit">رفع الملف</button></form></details>` : ''}
     ${qs.length ? `<ol class="bank">${qs.map((q) => `<li><p><b>${esc(q.text)}</b> <span class="note">(${q.type === 'tf' ? 'صح أو خطأ' : 'اختيار من متعدد'})${q.source ? ' · ' + esc(q.source) : ''}</span></p><ul>${q.options.map((o, k) => `<li class="${k === q.correct ? 'right' : ''}">${esc(o)}${k === q.correct ? ' ✓' : ''}</li>`).join('')}</ul>
-      <div class="acts"><span class="tag ${q.status === 'approved' ? 'ok' : 'warn'}">${q.status === 'approved' ? 'معتمد' : 'بانتظار المراجعة'}</span>${q.used ? '<span class="tag">ظهر في محاولة</span>' : `<button class="btn sm ${q.status === 'approved' ? '' : 'okb'}" data-act="q-review" data-id="${q.id}" data-v="${q.status === 'approved' ? 0 : 1}">${q.status === 'approved' ? 'سحب الاعتماد' : 'اعتماد'}</button>${top ? `<button class="btn sm badb" data-act="q-del" data-id="${q.id}">حذف</button>` : ''}`}</div></li>`).join('')}</ol>` : '<p class="note">لا توجد أسئلة بعد.</p>'}
+      <div class="acts"><span class="tag ${q.status === 'approved' ? 'ok' : 'warn'}">${q.status === 'approved' ? 'معتمد' : 'بانتظار المراجعة'}</span>${top ? `<button class="btn sm" data-act="q-edit" data-id="${q.id}">${q.used ? 'تصحيح' : 'تعديل'}</button>` : ''}${q.used ? '<span class="tag">ظهر في محاولة</span>' : `<button class="btn sm ${q.status === 'approved' ? '' : 'okb'}" data-act="q-review" data-id="${q.id}" data-v="${q.status === 'approved' ? 0 : 1}">${q.status === 'approved' ? 'سحب الاعتماد' : 'اعتماد'}</button>${top ? `<button class="btn sm badb" data-act="q-del" data-id="${q.id}">حذف</button>` : ''}`}</div></li>`).join('')}</ol>` : '<p class="note">لا توجد أسئلة بعد.</p>'}
     ${top ? `<details class="blk"><summary>إضافة سؤال</summary><form data-form="question" data-id="${t.id}"><p class="err" hidden></p>
       <div class="row3"><div class="field"><label for="qn-t">النوع</label><select id="qn-t">${opts([['mcq', 'اختيار من متعدد'], ['tf', 'صح أو خطأ']], 'mcq')}</select></div><div class="field"><label for="qn-p">الدرجة</label><input id="qn-p" inputmode="decimal" value="1"></div><div class="field"><label for="qn-c">رقم الإجابة الصحيحة</label><input id="qn-c" inputmode="numeric" value="1"><small>في صح أو خطأ: 1 = صح، 2 = خطأ.</small></div></div>
       <div class="field"><label for="qn-x">نص السؤال</label><textarea id="qn-x" required></textarea></div><div class="field"><label for="qn-o">الخيارات (خيار في كل سطر)</label><textarea id="qn-o"></textarea></div><div class="field"><label for="qn-s">المصدر العلمي</label><input id="qn-s"></div><button class="btn pri" type="submit">إضافة</button></form></details>
     <details class="blk"><summary>استيراد أسئلة من نص</summary><form data-form="import" data-id="${t.id}"><p class="err" hidden></p><p class="note">افصل بين الأسئلة بسطر فارغ. السطر الأول نص السؤال، ثم الخيارات سطرًا سطرًا، وضع علامة * بعد الإجابة الصحيحة. «صح» و«خطأ» وحدهما يجعلان السؤال صحًّا أو خطأً. سطر «المصدر: …» أو «الدرجة: …» اختياري.</p>
       <textarea id="im-x" rows="10" class="ltr-no" placeholder="كم عدد آيات سورة النبأ؟&#10;أ) 30&#10;ب) 40 *&#10;ج) 50&#10;&#10;سورة النبأ مكية&#10;صح *&#10;خطأ"></textarea><button class="btn pri" type="submit">استيراد</button></form></details>` : ''}</div>` : ''}
   <div class="card"><div class="qh"><div><h2>${review ? 'النتائج' : 'الإنجاز'}</h2><p class="note">${review ? 'المراكز لكل قسم بالدرجة، وعند تساوي الدرجة يتقدم الأسرع تسليمًا (زمن الحل من البدء إلى الإرسال، محسوبًا على الخادم). المراكز العشرة الأولى مميزة.' : 'حالة الإنجاز دون الدرجات.'}</p></div>
-    <div class="acts">${review ? `<button class="btn sm" data-act="xl" data-href="/api/tests/${t.id}/results.xlsx" data-n="نتائج ${esc(t.title)}.xlsx">تنزيل النتائج (Excel)</button>` : ''}${top ? `<button class="btn sm" data-act="t-pub" data-id="${t.id}" data-p="${t.resultsPublished ? 0 : 1}" ${t.status === 'closed' ? '' : 'disabled title="أغلق الاختبار أولًا"'}>${t.resultsPublished ? 'إيقاف نشر النتائج' : 'نشر النتائج للمتسابقين'}</button>` : ''}</div></div>
+    <div class="acts">${review ? `<button class="btn sm" data-act="xl" data-href="/api/tests/${t.id}/results.xlsx" data-n="نتائج ${esc(t.title)}.xlsx">تنزيل النتائج (Excel)</button>` : ''}${top ? `<button class="btn sm" data-act="t-pub" data-id="${t.id}" data-n="${esc(t.title)}" data-p="${t.resultsPublished ? 0 : 1}" ${t.status === 'closed' ? '' : 'disabled title="أغلق الاختبار أولًا"'}>${t.resultsPublished ? 'إيقاف نشر النتائج' : 'نشر النتائج للمتسابقين'}</button>` : ''}</div></div>
     ${res.rows.length ? `<table class="list stack"><thead><tr>${review ? '<th class="n">الترتيب</th>' : ''}<th>المتسابق</th><th>القسم</th><th>الحالة</th>${review ? '<th class="n">الدرجة</th><th class="n">زمن الحل</th>' : ''}</tr></thead><tbody>
       ${res.rows.map((r) => `<tr class="${r.rank && r.rank <= 10 ? 'top10' : ''}">${review ? `<td class="n">${r.rank ? `<b>${r.rank}</b>` : '—'}${r.tie && r.status === 'submitted' ? ` <span class="tag ${r.tieExact ? 'warn' : 'info'}" title="${r.tieExact ? 'تساوٍ في الدرجة والزمن' : 'تساوٍ في الدرجة حُسم بالزمن'}">${r.tieExact ? 'تساوٍ تام' : 'بالزمن'}</span>` : ''}</td>` : ''}<td>${esc(r.name)}</td><td>${esc(r.sectionName)}</td><td><span class="tag ${r.status === 'submitted' ? 'ok' : 'warn'}">${r.status === 'submitted' ? 'أُنجز' : 'قيد الحل'}</span>${r.auto ? ' <span class="tag">إرسال آلي</span>' : ''}</td>${review ? `<td class="n">${r.score != null ? `${n2(r.score)} / ${n2(r.max)}` : '—'}${r.passed === false ? ' <span class="tag">دون الحد</span>' : ''}</td><td class="n">${r.seconds != null ? mmss(r.seconds) : '—'}</td>` : ''}</tr>`).join('')}</tbody></table>` : '<p class="note">لم يبدأ أحد بعد.</p>'}
     ${res.notStarted.length ? `<details><summary class="note">لم يبدؤوا (${res.notStarted.length})</summary><p>${res.notStarted.map((x) => esc(x.name)).join('، ')}</p></details>` : ''}</div>`;
@@ -1011,10 +1132,26 @@ function whenFields(pre, x) {
     <div class="field"><label for="${pre}-e">وينتهي الساعة (اختياري)</label><input id="${pre}-e" type="time" value="${x ? esc(x.endTime) : ''}"></div></div>`;
 }
 const whenBody = (pre) => { const at = new Date(`${val(pre + '-d')}T${val(pre + '-t') || '00:00'}`).getTime(); if (!Number.isFinite(at)) throw new Error('أدخل اليوم الأول ووقت البدء'); return { startsAt: at, days: val(pre + '-n'), endTime: val(pre + '-e') }; };
+// الحفل الختامي: موعد ومكان لكل قسم
+function cerCard(list) {
+  const canEdit = ['exec', 'top'].includes(me.role);
+  const one = (x) => { const d = x.startsAt ? new Date(x.startsAt) : null;
+    const date = d ? `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}` : '', time = d ? `${pad2(d.getHours())}:${pad2(d.getMinutes())}` : '19:00';
+    return `<div class="cer"><h3>${esc(x.sectionName)}</h3>${x.startsAt ? `<p class="cer-now"><b>${esc(x.when)}</b><br>${esc(x.location)}${x.note ? `<br><small class="note">${esc(x.note)}</small>` : ''}</p>` : '<p class="note">لم يُحدَّد بعد.</p>'}
+    ${canEdit ? `<form data-form="cer" data-s="${x.section}"><p class="err" hidden></p><div class="row2"><div class="field"><label for="cr-d-${x.section}">التاريخ</label><input id="cr-d-${x.section}" type="date" value="${date}" required></div>
+      <div class="field"><label for="cr-t-${x.section}">الوقت</label><input id="cr-t-${x.section}" type="time" value="${time}" required></div></div>
+      <div class="field"><label for="cr-l-${x.section}">المكان</label><input id="cr-l-${x.section}" value="${esc(x.location || '')}" required placeholder="مثل: مسرح الجمعية"></div>
+      <div class="field"><label for="cr-n-${x.section}">ملاحظة للمتسابقين (اختياري)</label><input id="cr-n-${x.section}" value="${esc(x.note || '')}"></div>
+      <div class="acts"><button class="btn sm pri" type="submit">${x.startsAt ? 'حفظ التعديل وإشعار المتسابقين' : 'حفظ وإشعار المتسابقين'}</button>${x.startsAt ? `<button class="btn sm ghost" type="button" data-act="cer-del" data-s="${x.section}">حذف الموعد</button>` : ''}</div></form>` : ''}</div>`; };
+  return `<div class="card"><h2>الحفل الختامي</h2><p class="note">تُعلن فيه نتائج النهائي واختبار التفسير. يظهر الموعد في حساب كل متسابق مقبول في القسم، ويصله إشعار عند تحديده أو تغييره.</p>
+    <div class="cers">${list.map(one).join('')}</div></div>`;
+}
 async function vSchedule() {
   const d = S.sch = await api('/sessions');
+  const cer = (await api('/ceremonies')).ceremonies;
   const BR = [['', 'كل الفروع'], ...pub.branches.filter((b) => b.registrable).map((b) => [b.code, b.name])];
   return `<div class="head"><div><h1>مواعيد المراحل</h1><p>يظهر الموعد في حساب كل متسابق معني به: المسجلون في التصفيات، والمتأهلون في المراحل التالية. تحديد الموعد أو تغييره يرسل إشعارًا، ويصل تذكير قبله.</p></div></div>
+  ${cerCard(cer)}
   <div class="grid2"><div class="card"><h2>المواعيد</h2>${d.sessions.length ? `<table class="list stack"><thead><tr><th>المرحلة</th>${me.role === 'top' ? '<th>القسم</th>' : ''}<th>الفرع</th><th>الموعد والمدة</th><th>الموقع</th><th></th></tr></thead><tbody>
     ${d.sessions.map((x) => `<tr><td>${esc(x.stageName)}</td>${me.role === 'top' ? `<td>${esc(x.sectionName)}</td>` : ''}<td>${esc(x.branchName)}</td><td>${esc(x.when)}${x.version > 1 ? ' <span class="tag warn">معدّل</span>' : ''}</td><td>${esc(x.location)}${x.note ? `<br><small class="note">${esc(x.note)}</small>` : ''}</td><td><button class="btn sm" data-act="ss-edit" data-id="${x.id}">تعديل</button></td></tr>`).join('')}</tbody></table>` : '<p class="note">لم تُحدَّد مواعيد بعد؛ يرى المتسابقون «بانتظار الإعلان».</p>'}</div>
   <div class="card"><h2>موعد جديد</h2><form data-form="session"><p class="err" hidden></p>
@@ -1153,7 +1290,7 @@ async function vDays() {
 // ---------- قرعة المقاطع: البنك والمتابعة ----------
 async function vDraws() {
   const st = S.dst = S.dst || 'semi';
-  const [b, d] = await Promise.all([api('/admin/bank?stage=' + st), api('/admin/draws?stage=' + st)]);
+  const [b, d] = await Promise.all([api('/admin/bank?stage=' + st), api('/admin/draws?stage=' + st)]); S.bk = b;
   S.bank = b; S.drw = d;
   const stN = st === 'semi' ? 'قبل النهائي' : 'النهائي';
   const tags = { none: '', pending: 'warn', approved: 'ok' };
@@ -1164,7 +1301,7 @@ async function vDraws() {
     ${b.curricula.map((c) => { const short = c.capacity.filter((x) => x.qualified && x.items < x.need); return `<details class="bank"><summary><b>${esc(c.name)}</b> <span class="tag ${!c.items.length ? '' : short.length ? 'warn' : 'ok'}">${c.items.length} ${c.items.length === 1 ? 'مقطع' : 'مقاطع'}</span>
       ${c.capacity.filter((x) => x.qualified || x.taken).map((x) => `<small class="note">${esc(x.sectionName)}: ${x.qualified} متأهل يحتاجون ${x.need} · ظهر منها ${x.taken} · المتاح ${x.free}</small>`).join(' ')}
       ${short.length ? `<span class="tag bad">البنك لا يكفي ${short.map((x) => esc(x.sectionName)).join(' و')}</span>` : ''}</summary>
-      ${c.items.length ? `<ul class="matlist">${c.items.map((i) => `<li><div><b>${esc(i.label)}</b>${i.note ? `<small class="note">${esc(i.note)}</small>` : ''}<small class="note">سُحب ${i.drawn} مرة</small></div>${b.canEdit ? `<div class="acts"><button class="btn sm badb" data-act="bk-del" data-id="${i.id}">حذف</button></div>` : ''}</li>`).join('')}</ul>` : '<p class="note">لا مقاطع بعد. من تأهل في هذا المقرر لا يرى القرعة حتى تُضاف مقاطع.</p>'}</details>`; }).join('')}
+      ${c.items.length ? `<ul class="matlist">${c.items.map((i) => `<li><div><b>${esc(i.label)}</b>${i.note ? `<small class="note">${esc(i.note)}</small>` : ''}<small class="note">سُحب ${i.drawn} مرة</small></div>${b.canEdit ? `<div class="acts"><button class="btn sm" data-act="bk-edit" data-id="${i.id}">تعديل</button><button class="btn sm badb" data-act="bk-del" data-id="${i.id}">حذف</button></div>` : ''}</li>`).join('')}</ul>` : '<p class="note">لا مقاطع بعد. من تأهل في هذا المقرر لا يرى القرعة حتى تُضاف مقاطع.</p>'}</details>`; }).join('')}
     <p class="note">المقطع الذي يظهر لمتسابق لا يظهر لغيره في القسم نفسه، فيلزم لكل مقرر ثلاثة مقاطع لكل متأهل على الأقل (مثلًا 5 متأهلين يحتاجون 15 مقطعًا). إعادة قرعة متسابق تعيد مقاطعه إلى البنك. حذف مقطع سبق سحبه لا يغيّره عند من سحبه.</p>
     ${b.canEdit ? `<div class="grid2"><form data-form="bank-add"><h3>إضافة مقطع</h3><p class="err" hidden></p>
       <div class="field"><label for="bk-c">المسار والفئة</label><select id="bk-c" required>${opts(b.curricula.map((c) => [c.id, c.name]), '', 'اختر')}</select></div>
@@ -1178,8 +1315,8 @@ async function vDraws() {
       <button class="btn pri" type="submit">رفع الملف</button></form></div>` : ''}</div>
   <div class="card"><div class="head sm"><h2>متابعة القرعة: المتأهلون إلى ${stN} (${d.counts.total})</h2><div class="acts">${d.canAct ? '<button class="btn" data-act="dr-notify">إشعار من لم يسحب بعد</button>' : ''}<button class="btn" data-act="xl" data-href="/api/admin/draws.xlsx?stage=${st}" data-n="قرعة ${stN}.xlsx">تنزيل القائمة (Excel)</button></div></div>
     <p><span class="tag">لم يسحب ${d.counts.none}</span> <span class="tag warn">لم يعتمد ${d.counts.pending}</span> <span class="tag ok">معتمد ${d.counts.approved}</span></p>
-    ${d.rows.length ? `<table class="list stack"><thead><tr><th>المتسابق</th>${me.role === 'top' ? '<th>القسم</th>' : ''}<th>المسار والفئة</th><th>الحالة</th><th>المقطع</th><th></th></tr></thead><tbody>
-    ${d.rows.map((r) => `<tr><td>${esc(r.name)}</td>${me.role === 'top' ? `<td>${esc(r.sectionName)}</td>` : ''}<td>${esc(r.group)}</td>
+    ${d.rows.length ? `<table class="list stack"><thead><tr><th>المتسابق</th>${allSec() ? '<th>القسم</th>' : ''}<th>المسار والفئة</th><th>الحالة</th><th>المقطع</th><th></th></tr></thead><tbody>
+    ${d.rows.map((r) => `<tr><td>${esc(r.name)}</td>${allSec() ? `<td>${esc(r.sectionName)}</td>` : ''}<td>${esc(r.group)}</td>
       <td><span class="tag ${tags[r.status]}">${esc(r.statusName)}</span>${r.attempts ? ` <small class="note">${r.attempts} من ${r.max}</small>` : ''}${!r.announced ? ' <small class="note">التأهل غير منشور</small>' : r.locked ? ' <small class="note">حضر</small>' : r.status !== 'approved' && r.closes ? `<br><small class="note">${r.expired ? 'انتهت المهلة' : 'المهلة حتى'} ${esc(r.closes)}</small>` : ''}</td>
       <td>${r.current ? esc(r.current.label) : '—'}</td>
       <td>${d.canAct && !r.locked && r.open ? `${r.adminCanDraw && r.status === 'none' ? `<button class="btn sm" data-act="ad-draw" data-e="${r.entryId}" data-x="${r.attempts + 1}">سحب نيابة عنه</button>` : ''}${r.adminCanApprove ? `<button class="btn sm" data-act="ad-ok" data-e="${r.entryId}">اعتماد نيابة عنه</button>` : ''}${r.attempts ? `<button class="btn sm badb" data-act="ad-reset" data-e="${r.entryId}">إعادة القرعة</button>` : ''}` : ''}</td></tr>`).join('')}</tbody></table>` : `<p class="note">لا يوجد متأهلون إلى ${stN} في مقررات التلاوة بعد.</p>`}
@@ -1222,7 +1359,7 @@ async function vMaterials() {
     <p class="note">المذكرة لكل الفرع ما لم تخصصها بمقرر أو فئة. «المتأهلون إلى…» تجعلها لمن تأهل إلى تلك المرحلة فقط، مثل مقاطع النهائي.${me.role === 'exec' ? ' تُرفع لقسمك؛ المذكرة المشتركة للقسمين ترفعها الإدارة العليا.' : ''}</p></div>` : ''}</div>`;
 }
 
-const VIEWS = { home: vHome, login: vLogin, signup: vSignup, account: vAccount, space: vSpace, my: vMy, regs: vRegs, dash: vDash, setup: vSettings, users: vUsers, audit: vAudit, reception: vReception, queues: vQueues, committees: vCommittees, screen: vScreen, grade: vGrade, results: vResults, tests: vTests, inbox: vInbox, schedule: vSchedule, notices: vNotices, materials: vMaterials, draws: vDraws, days: vDays, qrcheck: vQrcheck };
+const VIEWS = { home: vHome, login: vLogin, signup: vSignup, account: vAccount, space: vSpace, my: vMy, regs: vRegs, dash: vDash, setup: vSettings, users: vUsers, audit: vAudit, reception: vReception, queues: vQueues, committees: vCommittees, screen: vScreen, grade: vGrade, results: vResults, tests: vTests, inbox: vInbox, schedule: vSchedule, notices: vNotices, materials: vMaterials, draws: vDraws, hifz: vHifz, days: vDays, qrcheck: vQrcheck };
 
 // ---------- الأحداث ----------
 const val = (id) => (document.getElementById(id) || {}).value || '';
@@ -1339,10 +1476,10 @@ document.addEventListener('click', async (e) => {
     else if (a === 'q-appall') { if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'تأكيد اعتماد الكل'; return; } const r = await api(`/tests/${id}/approve-all`, { method: 'POST', body: {} }); toast(`اعتُمد ${r.approved} سؤالًا`); render(); }
     else if (a === 'q-review') { await api(`/questions/${id}/review`, { method: 'POST', body: { approve: b.dataset.v === '1' } }); render(); }
     else if (a === 'q-del') { await api('/questions/' + id, { method: 'DELETE' }); toast('حُذف السؤال'); render(); }
-    else if (a === 't-pub') { await api(`/tests/${id}/publish`, { method: 'POST', body: { publish: b.dataset.p === '1' } }); toast(b.dataset.p === '1' ? 'نُشرت النتائج' : 'أُوقف النشر'); render(); }
+    else if (a === 't-pub') { if (b.dataset.p === '1') return finalConfirm('نتائج «' + (b.dataset.n || 'اختبار التفسير') + '»', 'test', id); await api(`/tests/${id}/publish`, { method: 'POST', body: { publish: b.dataset.p === '1' } }); toast(b.dataset.p === '1' ? 'نُشرت النتائج' : 'أُوقف النشر'); render(); }
     else if (a === 'stage') { S.stage = b.dataset.s; S.fm = null; render(); }
     else if (a === 'approve') { const g = S.resData.groups[+b.dataset.g]; await api('/results/approve', { method: 'POST', body: { stage: S.stage, groupKey: g.key } }); toast('اعتُمد الكشف: ' + g.name); render(); }
-    else if (a === 'publish') { await api('/results/publish', { method: 'POST', body: { sheetId: +id, publish: b.dataset.p === '1' } }); toast(b.dataset.p === '1' ? 'نُشر الكشف للمتسابقين' : 'أُوقف النشر'); render(); }
+    else if (a === 'publish') { if (b.dataset.p === '1' && S.stage === 'final') return finalConfirm('كشف النهائي', 'sheet', id); await api('/results/publish', { method: 'POST', body: { sheetId: +id, publish: b.dataset.p === '1' } }); toast(b.dataset.p === '1' ? 'نُشر الكشف للمتسابقين' : 'أُوقف النشر'); render(); }
     else if (a === 'qualify') qualifyForm(S.resData.groups[+b.dataset.g]);
     else if (a === 'q-approve') {
       const f = $('#dlg form'), g = S.resData.groups[+f.dataset.g], rows = S.qprev.rows;
@@ -1357,15 +1494,37 @@ document.addEventListener('click', async (e) => {
     // الرصد
     else if (a === 'fm-open') await openForm(+id);
     else if (a === 'fm-back') { if (S.fm && S.fm.dirty && b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'توجد تعديلات غير محفوظة. اضغط مرة أخرى للخروج'; return; } S.fm = null; render(); }
-    else if (a === 'ctr') { const v = Math.max(0, Math.min(999, fmGet(b.dataset.p) + +b.dataset.d)); fmSet(b.dataset.p, v); fmPaint(); }
+    else if (a === 'ctr') { const v = Math.max(0, Math.min(999, fmGet(b.dataset.p) + +b.dataset.d));
+      { const [t2, i2, k2] = b.dataset.p.split('.'); const mk = t2 === 's' ? (((S.fm.data.segments[+i2] || {}).marks) || []).filter((m) => m.k === k2).length : 0; if (v < mk) return toast(`حُدد لهذا النوع ${mk} مواضع في النص. أزل الموضع من القائمة تحت المقطع أولًا.`); } fmSet(b.dataset.p, v); fmPaint(); }
+    else if (a === 'hz-w') hzPick(+b.dataset.i, +b.dataset.s, +b.dataset.a, +b.dataset.wi);
+    else if (a === 'hz-mark' || a === 'hz-unmark') {
+      const i = +b.dataset.i, sg = S.fm.data.segments[i] = S.fm.data.segments[i] || {}, ms = sg.marks = sg.marks || [];
+      let m;
+      if (a === 'hz-mark') { m = JSON.parse(b.dataset.m); ms.push(m); sg[m.k] = (parseInt(sg[m.k], 10) || 0) + 1; }
+      else { [m] = ms.splice(+b.dataset.j, 1); if (m) sg[m.k] = Math.max(0, (parseInt(sg[m.k], 10) || 0) - 1); }
+      S.fm.flash = m ? { i, k: m.k } : null; clearTimeout(S.fm.flashT); S.fm.flashT = setTimeout(() => { if (S.fm) { S.fm.flash = null; $$('td.flash').forEach((x) => x.classList.remove('flash')); } }, 1600);
+      if (a === 'hz-mark' && m) { const it = S.fm.rubric.groups.flatMap((g) => g.items).find((x) => x.k === m.k); toast(`سُجّل: ${it.n}${it.col ? ' — ' + it.col : ''} (−${it.d}) في المقطع ${i + 1}`); }
+      if (!ms.length) delete sg.marks;
+      S.fm.dirty = true; if ($('#dlg').open) closeModal(); fmPaint();
+    }
+    else if (a === 'fm-vocab') { const i = +b.dataset.i, segs = S.fm.data.segments; segs[i] = segs[i] || {}; segs[i][S.fm.rubric.extra.perSegment.k] = b.dataset.v === 'true'; S.fm.dirty = true; fmPaint(); }
     else if (a === 'fm-big') { S.fm.big = !S.fm.big; fmPaint(); }
     else if (a === 'fm-save' || a === 'fm-submit') {
       if (busy) return;
+      if (a === 'fm-submit' && fmCalc().vocabMissing) return showErr($('#view .err'), new Error('حدّد جواب المفردة (صحيحة أو خاطئة) في كل المقاطع قبل الإرسال'));
       if (a === 'fm-submit' && !($('#fm-ok') || {}).checked) return showErr($('#view .err'), new Error('أكّد مراجعة الاستمارة قبل الإرسال'));
       busy = true; try { await fmSave(a === 'fm-submit'); } catch (err) { showErr($('#view .err'), err); } finally { busy = false; }
     }
     // النتائج
     else if (a === 'res') await openResult(+id);
+    else if (a === 'cer-del') { await api('/ceremonies/' + b.dataset.s, { method: 'DELETE' }); toast('حُذف موعد الحفل'); render(); }
+    else if (a === 'fb-reset') { await api('/feedback/entry/' + b.dataset.e, { method: 'PUT', body: { stage: S.stage, text: '' } }); toast('استُعيد النص المولَّد'); await openResult(+b.dataset.e); }
+    else if (a === 'fb-group') {
+      const g = S.resData.groups[+b.dataset.g], d = await api('/feedback?stage=' + S.stage + '&ids=' + g.ranked.map((r) => r.entryId).join(','));
+      modal('تقارير المتسابقين: ' + g.name, `<div class="acts noprint"><button class="btn sm pri" data-act="fb-print">طباعة التقارير</button></div>
+        <div class="fbprint">${d.reports.map((r) => `<article class="fbcard"><header><b>${esc(r.gender === 'F' ? 'المتسابقة' : 'المتسابق')} ${esc(r.name)}</b><span>${esc(r.branchName)}${r.trackName ? ' · ' + esc(r.trackName) : ''} · ${esc(r.category)} · ${esc(d.stageName)}</span></header><p>${esc(r.text)}</p></article>`).join('') || '<p class="note">لا توجد تقارير بعد.</p>'}</div>`, 'wide');
+    }
+    else if (a === 'fb-print') { document.body.classList.add('print-dlg'); window.print(); setTimeout(() => document.body.classList.remove('print-dlg'), 500); }
     else if (a === 'reopen') { await api(`/evaluations/${id}/reopen`, { method: 'POST', body: { reason: val('ro-' + id) } }); toast('أُعيد فتح الاستمارة للمحكم'); await openResult(+b.dataset.e); }
     // الاستقبال
     else if (a === 'rpage') { S.rec.page = +b.dataset.p; render(); }
@@ -1385,11 +1544,48 @@ document.addEventListener('click', async (e) => {
         toast(a === 'q-next' ? 'نودي: ' + r.ticket.name : r.ticket.name + ': ' + r.ticket.statusName); await repaint();
       } catch (err) { toast(err.message); await repaint(); } finally { busy = false; }
     }
+    else if (a === 'hz-draw') {
+      if (busy) return; busy = true; b.disabled = true;
+      try { const r = await api(`/tickets/${id}/hifz-draw`, { method: 'POST' }); toast(`${r.already ? 'اختير سابقًا' : 'اختير'} النموذج ${r.modelNo}، وظهرت مقاطعه للمحكمين. ابدأ الاختبار.`); await repaint(); }
+      catch (err) { toast(err.message); await repaint(); } finally { busy = false; }
+    }
+    else if (a === 'hz-view') { const m = await api('/admin/hifz/models/' + id); S.hzm = m; modal(`النموذج ${m.no} · ${m.curriculum} · ${m.stageName}`, hifzPanel(m.parts) + `<div class="acts">${m.canEdit ? `<button class="btn pri" data-act="hz-edit" data-id="${m.id}">تعديل النموذج</button>` : ''}<button class="btn" data-act="close">إغلاق</button></div>`, 'wide'); }
+    else if (a === 'hz-edit') { const m = S.hzm, sl = (sel, v) => `<select id="${sel}">${opts(m.surahs, v)}</select>`;
+      modal(`تعديل النموذج ${m.no} · ${m.curriculum} · ${m.stageName}`, `<form data-form="hz-model" data-id="${m.id}"><p class="err" hidden></p>
+        <p class="note">إن سبق اختيار هذا النموذج لمتسابق يُحفظ التعديل نسخة جديدة بالرقم نفسه، ويبقى السابق كما ظهر لمن اختير له.</p>
+        ${m.raw.map((p, i) => `<fieldset class="hz-ef"><legend>المقطع ${i + 1}</legend>
+          <div class="row3"><div class="field"><label for="hm-fs-${i}">من سورة</label>${sl('hm-fs-' + i, p.fromSurah)}</div><div class="field"><label for="hm-fa-${i}">من آية</label><input id="hm-fa-${i}" inputmode="numeric" value="${p.fromAyah}" required></div><div class="field"><label for="hm-ts-${i}">إلى سورة</label>${sl('hm-ts-' + i, p.toSurah)}</div></div>
+          <div class="row3"><div class="field"><label for="hm-ta-${i}">إلى آية</label><input id="hm-ta-${i}" inputmode="numeric" value="${p.toAyah}" required></div><div class="field"><label for="hm-w-${i}">المفردة</label><input id="hm-w-${i}" value="${esc(p.word)}" required></div><div class="field"><label for="hm-wa-${i}">آية المفردة</label><input id="hm-wa-${i}" inputmode="numeric" value="${p.wordAyah}"><small>في سورة بداية المقطع، أو اختر سورتها:</small>${sl('hm-ws-' + i, p.wordSurah || p.fromSurah)}</div></div>
+          <div class="row2"><div class="field"><label for="hm-m-${i}">المعنى</label><input id="hm-m-${i}" value="${esc(p.meaning)}" required></div><div class="field"><label for="hm-bp-${i}">صفحة الكتاب</label><input id="hm-bp-${i}" inputmode="numeric" value="${p.bookPage}"></div></div></fieldset>`).join('')}
+        <div class="acts"><button class="btn pri" type="submit">حفظ التعديل</button><button class="btn" type="button" data-act="close">إلغاء</button></div></form>`, 'wide'); }
+    else if (a === 'q-edit') { const q = S.qs.find((x) => x.id === +id);
+      modal(q.used ? 'تصحيح سؤال ظهر للمتسابقين' : 'تعديل السؤال', `<form data-form="q-edit" data-id="${q.id}"><p class="err" hidden></p>
+        ${q.used ? '<div class="banner warn">هذا السؤال ظهر في محاولات. يمكن تصحيح نصه وخياراته والإجابة الصحيحة والدرجة، دون تغيير نوعه أو عدد خياراته. تُعاد درجات المحاولات المرسلة التي فيها السؤال، ويُسجَّل التصحيح في سجل التدقيق.</div>' : '<p class="note">بعد التعديل يعود السؤال إلى «بانتظار المراجعة».</p>'}
+        <div class="row3"><div class="field"><label for="qe-t">النوع</label><select id="qe-t" ${q.used ? 'disabled' : ''}>${opts([['mcq', 'اختيار من متعدد'], ['tf', 'صح أو خطأ']], q.type)}</select></div><div class="field"><label for="qe-p">الدرجة</label><input id="qe-p" inputmode="decimal" value="${q.points}"></div><div class="field"><label for="qe-c">رقم الإجابة الصحيحة</label><input id="qe-c" inputmode="numeric" value="${q.correct + 1}"><small>في صح أو خطأ: 1 = صح، 2 = خطأ.</small></div></div>
+        <div class="field"><label for="qe-x">نص السؤال</label><textarea id="qe-x" required>${esc(q.text)}</textarea></div>
+        <div class="field"><label for="qe-o">الخيارات (خيار في كل سطر)</label><textarea id="qe-o" ${q.type === 'tf' ? 'disabled' : ''}>${esc(q.options.join('\n'))}</textarea></div>
+        <div class="field"><label for="qe-s">المصدر العلمي</label><input id="qe-s" value="${esc(q.source || '')}"></div>
+        ${q.used ? '<div class="field"><label for="qe-r">سبب التصحيح <span class="req">*</span></label><input id="qe-r" required></div>' : ''}
+        <div class="acts"><button class="btn pri" type="submit">${q.used ? 'حفظ التصحيح' : 'حفظ التعديل'}</button><button class="btn" type="button" data-act="close">إلغاء</button></div></form>`); }
+    else if (a === 'bk-edit') { const b2 = S.bk, it = b2.curricula.flatMap((c) => c.items).find((x) => x.id === +id);
+      modal('تعديل مقطع في البنك', `<form data-form="bk-edit" data-id="${id}"><p class="err" hidden></p>
+        ${it.drawn ? `<div class="banner warn">سُحب هذا المقطع ${it.drawn} مرة. يبقى كما هو عند من سحبه، ويُضاف المعدّل إلى البنك مكانه.</div>` : ''}
+        <div class="row3"><div class="field"><label for="be-s">السورة</label><select id="be-s" required>${opts(b2.surahs.map((x) => [x.n, `${x.n}. ${x.name} (${x.ayat})`]), it.surah)}</select></div>
+        <div class="field"><label for="be-f">من الآية</label><input id="be-f" inputmode="numeric" value="${it.ayahFrom}" required></div><div class="field"><label for="be-t">إلى الآية</label><input id="be-t" inputmode="numeric" value="${it.ayahTo}" required></div></div>
+        <div class="field"><label for="be-n">ملاحظة</label><input id="be-n" maxlength="200" value="${esc(it.note || '')}"></div>
+        <div class="acts"><button class="btn pri" type="submit">حفظ التعديل</button><button class="btn" type="button" data-act="close">إلغاء</button></div></form>`); }
+    else if (a === 'hz-prepared') {
+      if (b.dataset.sure !== '1' && b.dataset.mode === 'replace') { b.dataset.sure = '1'; return toast('الاستبدال يحذف النماذج الحالية للمقررات المطابقة (ويبقى ما اختير منها لمتسابقين). اضغط مرة أخرى للتأكيد.'); }
+      const r = await api('/admin/hifz/prepared', { method: 'POST', body: { mode: b.dataset.mode || 'missing' } });
+      toast(`حُمِّل ${r.added} نموذجًا${r.kept ? `، وتُركت ${r.kept} مقررات/مراحل لها نماذج سابقة` : ''}`); render();
+    }
     else if (a === 'tk-assign') { const v = b.dataset.c || val('as-' + id); if (!v) return toast('اختر اللجنة'); await api(`/tickets/${id}/assign`, { method: 'POST', body: { committeeId: v } }); toast('أُسند إلى اللجنة'); repaint(); }
     // اللجان
     else if (a === 'cmsec') { S.cm.section = b.dataset.s; render(); }
     else if (a === 'cm-new') committeeForm(null);
     else if (a === 'cm-edit') committeeForm(S.committees.find((c) => c.id === +id));
+    else if (a === 'cm-seat') { const u = $(`#cm-s-${id}-${CSS.escape(b.dataset.sp)}`).value; if (!u) return toast('اختر المحكم'); await api(`/committees/${id}/members`, { method: 'POST', body: { userId: u, kind: 'judge', specialty: b.dataset.sp } }); toast('تم تكليف المحكم'); render(); }
+    else if (a === 'cm-coord') { const u = val('cm-c-' + id); if (!u) return toast('اختر المنسق'); await api(`/committees/${id}/members`, { method: 'POST', body: { userId: u, kind: 'coordinator' } }); toast('تم تكليف المنسق'); render(); }
     else if (a === 'cm-assign') { const u = val('cm-u-' + id); if (!u) return toast('اختر المستخدم'); await api(`/committees/${id}/members`, { method: 'POST', body: { userId: u, kind: val('cm-k-' + id) } }); toast('تم التكليف'); render(); }
     else if (a === 'cm-unassign') { await api(`/committees/${id}/members/${b.dataset.u}`, { method: 'DELETE' }); toast('أُلغي التكليف'); render(); }
     else if (a === 'cm-del') { await api('/committees/' + id, { method: 'DELETE' }); closeModal(); toast('حُذفت اللجنة'); render(); }
@@ -1402,7 +1598,7 @@ document.addEventListener('click', async (e) => {
     else if (a === 'apage') { S.audit.page = +b.dataset.p; render(); }
   } catch (err) { showErr(dlg.open ? $('#dlg-b .err') : null, err); }
 });
-document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('tr.click')) e.target.click(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('tr.click, .hz-text .hw')) e.target.click(); });
 function specToggle() { const r = $('#u-r'); if (!r) return; $('#u-spec-f').hidden = r.value !== 'judge'; }
 document.addEventListener('change', (e) => {
   const t = e.target;
@@ -1495,6 +1691,26 @@ document.addEventListener('submit', async (e) => {
       const r = await api('/admin/bank/import', { method: 'POST', body: { stage: S.dst, mode: val('bi-m'), file: { name: fl.name, data: await readB64(fl) } } });
       toast(`أُضيف ${r.added} مقطعًا${r.skipped ? `، وتُرك ${r.skipped} لأنها موجودة مسبقًا` : ''}${r.removed ? `، وأُزيل ${r.removed}` : ''}`); render();
     }
+    else if (k === 'q-edit') {
+      const q = S.qs.find((x) => x.id === +f.dataset.id), type = q.used ? q.type : val('qe-t');
+      const r = await api('/questions/' + q.id, { method: 'PUT', body: { type, text: val('qe-x'), options: type === 'tf' ? ['صح', 'خطأ'] : val('qe-o').split('\n'), correct: (parseInt(val('qe-c'), 10) || 1) - 1, points: val('qe-p'), source: val('qe-s'), reason: q.used ? val('qe-r') : undefined } });
+      closeModal(); toast(q.used ? `صُحّح السؤال${r.regraded ? ` وأُعيدت درجات ${r.regraded} محاولة` : ''}` : 'عُدّل السؤال، وعاد إلى المراجعة'); render();
+    }
+    else if (k === 'bk-edit') {
+      await api('/admin/bank/' + f.dataset.id, { method: 'PUT', body: { surah: val('be-s'), ayahFrom: val('be-f'), ayahTo: val('be-t'), note: val('be-n') } });
+      closeModal(); toast('عُدّل المقطع'); render();
+    }
+    else if (k === 'hz-model') {
+      const parts = S.hzm.raw.map((_, i) => ({ fromSurah: val('hm-fs-' + i), fromAyah: val('hm-fa-' + i), toSurah: val('hm-ts-' + i), toAyah: val('hm-ta-' + i), word: val('hm-w-' + i), meaning: val('hm-m-' + i), wordAyah: val('hm-wa-' + i), wordSurah: val('hm-ws-' + i), bookPage: val('hm-bp-' + i) }));
+      await api('/admin/hifz/models/' + f.dataset.id, { method: 'PUT', body: { parts } });
+      closeModal(); toast('عُدّل النموذج'); render();
+    }
+    else if (k === 'hz-import') {
+      const fl = $('#hz-f').files[0]; if (!fl) throw new Error('اختر الملف');
+      if (f.dataset.sure !== '1') { f.dataset.sure = '1'; throw new Error('تُستبدل نماذج كل مقرر ومرحلة وردت في الملف (ويبقى ما اختير منها لمتسابقين). اضغط «رفع الملف» مرة أخرى للتأكيد.'); }
+      const r = await api('/admin/hifz/import', { method: 'POST', body: { file: { name: fl.name, data: await readB64(fl) } } });
+      toast(`استُورد ${r.models} نموذجًا في ${r.groups} مقرر/مرحلة`); render();
+    }
     else if (k === 'dr-reset') { await api(`/admin/draws/${f.dataset.e}/reset`, { method: 'POST', body: { stage: S.dst, reason: val('dr-r') } }); closeModal(); toast('أُعيدت القرعة وأُشعر المتسابق'); render(); }
     else if (k === 'material') { const r = await api('/admin/materials', { method: 'POST', body: { ...matBody('mt'), publish: $('#mt-p').checked, file: await pickedFile($('#mt-f')) } }); toast(r.material.published ? `رُفعت المذكرة وأُشعر ${r.notified} متسابقًا` : 'رُفعت المذكرة مسودة'); render(); }
     else if (k === 'matedit') { const r = await api('/admin/materials/' + f.dataset.id, { method: 'PUT', body: matBody('me') }); closeModal(); toast(r.notified ? `حُفظت، وأُشعر ${r.notified} متسابقًا أُضيفوا` : 'حُفظت المذكرة'); render(); }
@@ -1518,6 +1734,19 @@ document.addEventListener('submit', async (e) => {
       toast(`أُضيف ${r.added} سؤالًا${r.skipped ? `، وتُرك ${r.skipped} مكررًا` : ''}${r.removed ? `، وحُذف ${r.removed}` : ''}`); render();
     }
     else if (k === 'import') { const r = await api(`/tests/${f.dataset.id}/import`, { method: 'POST', body: { text: val('im-x') } }); toast(`استُورد ${r.imported} سؤالًا، وتنتظر الاعتماد`); render(); }
+    else if (k === 'fb') { await api('/feedback/entry/' + f.dataset.e, { method: 'PUT', body: { stage: S.stage, text: val('fb-text') } }); toast('حُفظ التقرير'); await openResult(+f.dataset.e); }
+    else if (k === 'finalpub') {
+      const body = { publish: true, confirm: val('fp-c') };
+      if (f.dataset.k === 'sheet') await api('/results/publish', { method: 'POST', body: { ...body, sheetId: +f.dataset.id } });
+      else await api(`/tests/${f.dataset.id}/publish`, { method: 'POST', body });
+      closeModal(); toast('نُشرت النتائج للمتسابقين'); render();
+    }
+    else if (k === 'cer') {
+      const sec = f.dataset.s, at = new Date(`${val('cr-d-' + sec)}T${val('cr-t-' + sec) || '00:00'}`).getTime();
+      if (!Number.isFinite(at)) throw new Error('أدخل التاريخ والوقت');
+      const r = await api('/ceremonies/' + sec, { method: 'PUT', body: { startsAt: at, location: val('cr-l-' + sec), note: val('cr-n-' + sec) } });
+      toast(r.notified ? `حُفظ موعد الحفل، وأُشعر ${r.notified} متسابقًا` : 'حُفظ موعد الحفل'); render();
+    }
     else if (k === 'qprev') {
       const g = S.resData.groups[+f.dataset.g];
       const p = S.qprev = await api('/qualify/preview', { method: 'POST', body: { stage: S.stage, groupKey: g.key, mode: val('q-mode'), value: val('q-val') } });
@@ -1600,12 +1829,12 @@ document.addEventListener('submit', async (e) => {
 });
 
 // إعادة قراءة الحساب بعد الدخول من خارج الواجهة (تستخدمه النسخة التجريبية)
-window.__iqraRefresh = async () => { S.unread = 0; setTimeout(pollUnread, 500); closeModal(); S.wz = null; S.fm = null; stopPoll(); try { me = (await api('/me')).user; } catch { me = null; } pub = await api('/public'); if (location.hash.slice(1) === homeOf()) route(); else go(homeOf()); };
+window.__iqraRefresh = async () => { S.unread = 0; setTimeout(pollUnread, 500); closeModal(); S.wz = null; S.fm = null; stopPoll(); try { me = (await api('/me')).user; } catch { me = null; } await refreshPublic(); if (location.hash.slice(1) === homeOf()) route(); else go(homeOf()); };
 
 // ---------- البدء ----------
 (async () => {
   try {
-    [meta, pub] = await Promise.all([api('/meta'), api('/public')]);
+    [meta, pub] = await Promise.all([api('/meta'), api('/public')]); syncClock();
     $('#org').textContent = meta.org;
     try { me = (await api('/me')).user; } catch { me = null; }
     pollUnread();

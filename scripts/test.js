@@ -115,6 +115,13 @@ function client(base) {
     ok('رئيس التحكيم لا يصحح بيانات التسجيل', r.status === 403);
     r = await chiefM('GET', '/api/registrations.csv');
     ok('رئيس التحكيم لا يصدّر', r.status === 403);
+    { const chiefB = await mk('chief.b', 'chief', '');
+      const me = (await chiefB('GET', '/api/me')).data;
+      const all = (await chiefB('GET', '/api/registrations')).data, onlyF = (await chiefB('GET', '/api/registrations?section=F')).data, mOnly = (await chiefM('GET', '/api/registrations?section=F')).data;
+      ok('رئيس التحكيم للقسمين: يرى الرجال والنساء ويصفّي بالقسم', all.rows.some((x) => x.section === 'F') && all.rows.some((x) => x.section === 'M') && onlyF.rows.length && onlyF.rows.every((x) => x.section === 'F'), { me, n: all.rows.length });
+      ok('رئيس التحكيم لقسم واحد يبقى في قسمه مهما طلب', mOnly.rows.every((x) => x.section === 'M'));
+      ok('رئيس التحكيم للقسمين يرى سجل النساء ولا يصححه', (await chiefB('GET', '/api/registrations/' + saraReg)).status === 200 && (await chiefB('POST', `/api/registrations/${saraReg}/correct`, { birthYear: 2014 })).status === 403);
+      ok('حساب التنفيذية ما زال يتطلب القسم', (await admin('POST', '/api/users', { login: 'exec.x', name: 'س', role: 'exec' })).status === 400); }
     r = await execM('GET', '/api/admin/competition');
     ok('التنفيذية لا تفتح إعداد الدورة', r.status === 403);
     r = await execM('GET', '/api/users');
@@ -172,6 +179,25 @@ function client(base) {
       }
       ok('تصفية الاستقبال بالمسار تعطي من سجّلوا فيه فقط', good && sum >= all, pairs); }
 
+    { const pub = (await client(base)('GET', '/api/public')).data, c = pub.competition;
+      const exp = c.regClose ? Date.parse(c.regClose + 'T00:00:00+03:00') + 86400000 : null;
+      ok('عداد التسجيل: موعد الانتهاء نهاية يوم الإغلاق بتوقيت المسابقة، ووقت الخادم مرسل', c.regCloseAt === exp && typeof pub.now === 'number', { regClose: c.regClose, at: c.regCloseAt, exp }); }
+    console.log('لجنة التسجيل');
+    const regM = await mk('desk.m', 'reg', 'M');
+    r = await admin('POST', '/api/users', { login: 'desk.x', name: 'بلا قسم', role: 'reg' });
+    ok('حساب لجنة التسجيل يتطلب القسم', r.status === 400);
+    r = await regM('GET', '/api/reception');
+    ok('لجنة التسجيل ترى الاستقبال في قسمها فقط', r.status === 200 && r.data.rows.length && r.data.rows.every((x) => x.section === 'M' || x.sectionName === 'قسم الرجال'));
+    r = await regM('GET', '/api/stats');
+    ok('لجنة التسجيل ترى أعداد لوحة القسم', r.status === 200 && r.data.total > 0 && r.data.accounts === undefined);
+    { const blocked = [];
+      for (const p of ['/api/registrations', '/api/committees/coverage', '/api/days', '/api/admin/materials', '/api/staff', '/api/sessions', '/api/users', '/api/results'])
+        if ((await regM('GET', p)).status !== 403) blocked.push(p);
+      ok('لجنة التسجيل لا تدخل غير الاستقبال ولوحة القسم', !blocked.length, blocked); }
+    { const fr = db.prepare("SELECT id FROM registrations WHERE section='F' AND status='accepted' LIMIT 1").get();
+      r = await regM('POST', '/api/checkin', { registrationId: fr.id, items: [] });
+      ok('لجنة تسجيل الرجال لا تسجّل حضور قسم النساء', r.status === 404); }
+
     console.log('توزيع المتسابقين على أيام التصفيات');
     r = await execM('GET', '/api/days');
     const gH = r.data.groups.find((g) => g.label === 'الحفظ · اليافعون'), gT = r.data.groups.find((g) => g.label === 'التلاوة · ترتيل · اليافعون'), gJ = r.data.groups.find((g) => g.label === 'الحفظ · حفظ خمسة أجزاء');
@@ -215,6 +241,9 @@ function client(base) {
     const ci = (k, idx) => execM('POST', '/api/checkin', { registrationId: ppl[k].reg.id, items: idx.map((i) => ({ entryId: ppl[k].reg.entries[i].id })) });
     const a1 = await ci('c1', [0, 1]), a1b = await ci('c1', [0, 1]);
     ok('ATT03: تثبيت الحضور مرتين يعطي التذكرة ورقم الوصول نفسيهما', a1.status === 200 && a1b.data.tickets[0].id === a1.data.tickets[0].id && a1b.data.tickets[0].seq === a1.data.tickets[0].seq);
+    r = await regM('POST', '/api/checkin', { registrationId: ppl.c1.reg.id, items: [{ entryId: ppl.c1.reg.entries[0].id }] });
+    ok('لجنة التسجيل تثبّت الحضور (التذكرة نفسها دون تكرار)', r.status === 200 && r.data.tickets[0].id === a1.data.tickets[0].id);
+    ok('لجنة التسجيل لا تُسند إلى لجنة', (await regM('POST', `/api/tickets/${a1.data.tickets[0].id}/assign`, { committeeId: 1 })).status === 403);
     ok('الحضور يُسند تلقائيًا للجنة المطابقة الوحيدة', a1.data.tickets[0].committee === 'الحفظ: اليافعون' && a1.data.tickets[1].committee === 'الترتيل: اليافعون');
     await ci('c3', [0]); const a2 = await ci('c2', [0]);
     ok('ATT02: الوصول الجديد يضاف إلى نهاية الطابور', a2.data.tickets[0].seq > a1.data.tickets[1].seq);
@@ -308,13 +337,13 @@ function client(base) {
     const RB = require('../lib/rubrics');
     const seg = (o) => ({ segments: [o, {}, {}] });
     let x1 = RB.compute('hifz_quality', { ...seg({ haraka_t: 2, kalima_s: 1, taraddud: 3 }), vocab: 7 }, {}, true);
-    ok('جودة الحفظ: 70 ناقص مجموع الخصومات (2×1 + 1×2.5 + 3×0.5 = 6)', x1.raw === 64 && x1.extra === 7);
-    ok('الخصومات تُجمع من المقاطع الثلاثة وتُخصم مرة واحدة', RB.compute('hifz_quality', { segments: [{ ayat_s: 20 }, { ayat_s: 20 }, { ayat_s: 20 }], vocab: 4 }).raw === 0);
+    ok('جودة الحفظ: كل مقطع من 70 ثم المتوسط: (64 + 70 + 70) ÷ 3 = 68', x1.raw === 68 && x1.extra === 7 && x1.detail.groups.hifz.segments[0].net === 64);
+    ok('تُخصم أخطاء كل مقطع من 70 على حدة، والنتيجة متوسط المقاطع', RB.compute('hifz_quality', { segments: [{ ayat_s: 20 }, { ayat_s: 20 }, { ayat_s: 20 }], vocab: 4 }).raw === 30 && Math.abs(RB.compute('hifz_quality', { segments: [{ haraka_t: 1 }, { kalima_t: 2 }, { ayat_s: 5 }] }).raw - (69 + 67 + 60) / 3) < 1e-6);
     ok('SCR06: المفردات 0 أو 4 أو 7 أو 10، والصفر مقبول', RB.compute('hifz_quality', { segments: [], vocab: 5 }, {}, true).errors.length > 0 && RB.compute('hifz_quality', { segments: [] }, {}, true).errors.length > 0 && RB.compute('hifz_quality', { segments: [], vocab: 0 }, {}, true).errors.length === 0 && RB.compute('hifz_quality', { segments: [], vocab: 0 }, {}, true).extra === 0);
     ok('عدد الأخطاء عدد صحيح غير سالب', RB.compute('hifz_quality', { segments: [{ kalima_t: -1 }], vocab: 4 }).errors.length > 0 && RB.compute('hifz_quality', { segments: [{ kalima_t: 1.5 }], vocab: 4 }).errors.length > 0);
     x1 = RB.compute('hifz_tajweed', { segments: [{ sifat_tark: 2, naqis: 2 }, {}, { waqf: 0 }] });
     ok('التجويد والوقف للحفظ: 30 + 10، ولا ينزل أي قسم عن نصف رصيده', x1.raw === 37 && RB.compute('hifz_tajweed', { segments: [{ qabih: 50 }] }).raw === 35 && RB.compute('hifz_tajweed', { segments: [{ qabih: 50, sifat_tark: 99 }] }).raw === 20);
-    ok('الحد الأدنى: الحفظ صفر', RB.compute('hifz_quality', { segments: [{ ayat_s: 99 }], vocab: 0 }).raw === 0);
+    ok('الحد الأدنى: درجة المقطع لا تنزل عن صفر', Math.abs(RB.compute('hifz_quality', { segments: [{ ayat_s: 99 }], vocab: 0 }).raw - 140 / 3) < 1e-5 && RB.compute('hifz_quality', { segments: [{ ayat_s: 99 }, { ayat_s: 99 }, { ayat_s: 99 }] }).raw === 0);
     { const v = RB.compute('tilawa_voice', { ...Object.fromEntries(RB.RUBRICS.tilawa_voice.criteria.map((c) => [c.k, 5])), deductions: { nashaz: 40 } }, {}, true); ok('الحد الأدنى: الصوت والنغم 30% من الرصيد', v.raw === 30 && v.detail.floored); }
     { const v = RB.compute('hifz_voice', { ...Object.fromEntries(RB.RUBRICS.hifz_voice.criteria.map((c) => [c.k, c.max / 2])), deductions: { nashaz: 30 } }, {}, true); ok('الحد الأدنى: صوت الحفظ 30 من 100', v.raw === 30); }
     { const t = RB.compute('tilawa_tajweed', { rows: { 1: { jali_f: 30 } } }, { track: 'tartil', stage: 'prelim', ayat: [1, 2] }); const t2 = RB.compute('tilawa_tajweed', { rows: { 1: { jali_f: 30 } } }, { track: 'tadweer', stage: 'final', ayat: [1] }); ok('الحد الأدنى: تجويد التلاوة نصف الرصيد (25 من 50، و30 من 60 في نهائي التدوير)', t.raw === 25 && t2.raw === 30); }
@@ -339,7 +368,18 @@ function client(base) {
     const jq1 = await mkJ('jq1', 'محكم جودة الحفظ الأول'), jq2 = await mkJ('jq2', 'محكم جودة الحفظ الثاني'), jtj = await mkJ('jtj', 'محكم التجويد الأول'), jvc = await mkJ('jvc', 'محكم الصوت والنغم');
     const jt1 = await mkJ('jt1', 'محكم التجويد الأول'), jt2 = await mkJ('jt2', 'محكم التجويد الثاني'), jtv = await mkJ('jtv', 'محكم الصوت والنغم');
     const users = (await admin('GET', '/api/users?role=judge')).data.users, uidOf = (l) => users.find((u) => u.login === l).id;
+    r = await execM('POST', `/api/committees/${hifzY.id}/members`, { userId: uidOf('jq1'), kind: 'judge' });
+    ok('لكل مقعد تحكيم محكم واحد في اللجنة', r.status === 409 && r.data.error.includes('مشغول'));
+    await execM('DELETE', `/api/committees/${hifzY.id}/members/${judgeId}`);
     for (const l of ['jq1', 'jq2', 'jtj', 'jvc']) await execM('POST', `/api/committees/${hifzY.id}/members`, { userId: uidOf(l), kind: 'judge' });
+    { const hc = (await execM('GET', '/api/committees')).data.committees.find((x) => x.id === hifzY.id);
+      ok('لجنة الحفظ: أربعة مقاعد تحكيم مكتملة (جودة الحفظ الأول والثاني، التجويد، الصوت)', hc.seats.length === 4 && hc.seats.every((x) => x.judges.length === 1), hc.seats);
+      ok('رفض مقعد لا يقابل استمارة في اللجنة', (await execM('POST', `/api/committees/${hifzY.id}/members`, { userId: judgeId, kind: 'judge', specialty: 'محكم الوقف والابتداء' })).status === 400); }
+    { const sk = (await execM('GET', '/api/committees')).data.committees.find((x) => x.name === 'الحفظ: الشباب والكبار' && x.section === 'M');
+      r = await execM('POST', `/api/committees/${sk.id}/members`, { userId: uidOf('jt2'), kind: 'judge', specialty: 'محكم التجويد الأول' });
+      const wk = (await jt2('GET', '/api/judge/work')).data.committees.find((k) => k.id === sk.id);
+      ok('المحكم يأخذ في كل لجنة مقعدًا قد يختلف عن تخصص حسابه، واستمارته بحسب مقعده', r.status === 200 && wk && wk.rubric === 'hifz_tajweed' && wk.seat === 'محكم التجويد الأول');
+      await execM('DELETE', `/api/committees/${sk.id}/members/${uidOf('jt2')}`); }
     const tad = (await execM('GET', '/api/committees')).data.committees.find((x) => x.name === 'التدوير: جميع الفئات');
     for (const l of ['jt1', 'jt2', 'jtv']) await execM('POST', `/api/committees/${tad.id}/members`, { userId: uidOf(l), kind: 'judge' });
     let w = await jq1('GET', '/api/judge/work');
@@ -357,7 +397,7 @@ function client(base) {
     const sub = { data: { ...seg({ haraka_t: 2, kalima_s: 1, taraddud: 3 }), vocab: 7 }, submit: true, version: v1 };
     r = await jq1('PUT', '/api/judge/form/' + tk1.ticketId, sub);
     const r2nd = await jq1('PUT', '/api/judge/form/' + tk1.ticketId, sub);
-    ok('SCR02: إرسال النموذج مرتين: تقييم مرسل واحد', r.status === 200 && r.data.evaluation.raw === 64 && r2nd.status === 200 && r2nd.data.evaluation.id === r.data.evaluation.id);
+    ok('SCR02: إرسال النموذج مرتين: تقييم مرسل واحد', r.status === 200 && r.data.evaluation.raw === 68 && r2nd.status === 200 && r2nd.data.evaluation.id === r.data.evaluation.id);
     r = await jq1('PUT', '/api/judge/form/' + tk1.ticketId, { data: { ...seg({}), vocab: 10 }, submit: true });
     ok('لا تعديل بعد الإرسال', r.status === 409);
     r = await jq2('GET', '/api/judge/form/' + tk1.ticketId);
@@ -370,7 +410,7 @@ function client(base) {
     await jvc('PUT', '/api/judge/form/' + tk1.ticketId, { data: { ...full('hifz_voice'), deductions: { nashaz: 1, tawazun: 1 } }, submit: true });
     r = await chiefM('GET', '/api/results');
     grp = r.data.groups.find((g) => g.branch === 'hifz');
-    ok('الاحتساب التلقائي بعد اكتمال الاستمارات: 101.8 من 110', grp.ranked.length === 1 && Math.abs(grp.ranked[0].total - 101.8) < 1e-6 && grp.ranked[0].rank === 1, grp.ranked[0]);
+    ok('الاحتساب التلقائي بعد اكتمال الاستمارات: 68.333 + 18.5 + 9.8 + 8.5 = 105.133 من 110', grp.ranked.length === 1 && Math.abs(grp.ranked[0].total - 105.133333) < 1e-5 && grp.ranked[0].rank === 1, grp.ranked[0]);
     r = await execM('GET', '/api/results');
     ok('SEC01: التنفيذية لا ترى النتائج', r.status === 403);
     r = await execM('GET', '/api/results.csv');
@@ -385,9 +425,9 @@ function client(base) {
     const after = await chiefM('GET', '/api/results');
     ok('إعادة الفتح تحفظ النسخة السابقة وتجعل النتيجة غير مكتملة', r.status === 200 && after.data.groups.find((g) => g.branch === 'hifz').ranked.length === 0);
     r = await chiefM('GET', '/api/results/entry/' + grp.ranked[0].entryId);
-    ok('سجل نسخ التقييم بالسبب والقيمة السابقة', r.data.evaluations.find((e) => e.id === qEval.id).revisions[0].raw === 64);
+    ok('سجل نسخ التقييم بالسبب والقيمة السابقة', r.data.evaluations.find((e) => e.id === qEval.id).revisions[0].raw === 68);
     r = await jq1('PUT', '/api/judge/form/' + tk1.ticketId, { data: { ...seg({ haraka_t: 1 }), vocab: 7 }, submit: true });
-    ok('المحكم يعيد الإرسال بعد إعادة الفتح', r.status === 200 && r.data.evaluation.raw === 69);
+    ok('المحكم يعيد الإرسال بعد إعادة الفتح', r.status === 200 && Math.abs(r.data.evaluation.raw - 209 / 3) < 1e-5);
     const c5 = client(base); await c5('POST', '/api/signup', { nationalId: '2000000005', fullName: 'سامي جواد علي الموسوي', phone: '0500000555', password: 'Pass-2026' });
     const reg5 = (await c5('POST', '/api/my/registration', { birthYear: 2014, gender: 'M', entries: [{ branch: 'tilawa', track: 'tadweer' }] })).data.registration;
     await ci('c1', [0]); await execM('POST', '/api/checkin', { registrationId: reg5.id, items: [{ entryId: reg5.entries[0].id }] });
@@ -432,9 +472,30 @@ function client(base) {
     ok('النشر من صلاحية الإدارة العليا', r.status === 403);
     r = await ppl.c1.c('GET', '/api/my/results');
     ok('المتسابق لا يرى النتيجة قبل النشر', r.data.results.length === 0);
+    { // تقرير المتسابق
+      const eid = hg.ranked[0].entryId;
+      let f = await chiefM('GET', `/api/feedback/entry/${eid}?stage=prelim`);
+      const t0 = f.data.report && f.data.report.text;
+      ok('تقرير المتسابق يُولَّد من الاستمارات بلا أرقام، ومشجّع، وفيه ما يُطوَّر', f.status === 200 && t0 && !/[0-9٠-٩]/.test(t0) && /بارك الله|التوفيق|وفّق/.test(t0) && /الاهتمام ب|العناية ب/.test(t0), t0);
+      ok('التقرير لا يتضمن الدرجات في بياناته', !('total' in f.data.report) && !JSON.stringify(f.data.report).includes('raw'));
+      ok('المتسابق لا يرى التقرير قبل نشر الكشف', (await ppl.c1.c('GET', '/api/my/feedback')).data.reports.length === 0);
+      ok('لا يُقبل في التقرير رقم', (await chiefM('PUT', `/api/feedback/entry/${eid}`, { stage: 'prelim', text: 'حصل على 95 درجة' })).status === 400);
+      f = await chiefM('PUT', `/api/feedback/entry/${eid}`, { stage: 'prelim', text: t0 + ' أحسنت.' });
+      ok('رئيس التحكيم يعدّل نص التقرير', f.status === 200 && f.data.report.edited && f.data.report.text.endsWith('أحسنت.'));
+      const chiefF = await mk('chief.fb', 'chief', 'F');
+      ok('رئيس تحكيم قسم آخر لا يرى التقرير', (await chiefF('GET', `/api/feedback/entry/${eid}?stage=prelim`)).status === 404);
+      ok('المتسابق لا يطلب تقارير غيره', (await ppl.c1.c('GET', `/api/feedback/entry/${eid}?stage=prelim`)).status === 403);
+      const all = (await chiefM('GET', `/api/feedback?stage=prelim&ids=${hg.ranked.map((x) => x.entryId).join(',')}`)).data.reports;
+      ok('تقارير المجموعة للطباعة', all.length === hg.ranked.length && all.every((x) => x.text && !/[0-9٠-٩]/.test(x.text)));
+      globalThis.__fbEid = eid;
+    }
     r = await admin('POST', '/api/results/publish', { sheetId });
     r = await ppl.c1.c('GET', '/api/my/results');
-    ok('بعد النشر يرى المتسابق نتيجته وترتيبه فقط', r.data.results.length === 1 && r.data.results[0].rank === 1 && r.data.results[0].max === 110 && !JSON.stringify(r.data).includes('زياد'));
+    ok('بعد النشر يرى المتسابق نسبته المئوية فقط، بلا مجموع خام ولا ترتيب', r.data.results.length === 1 && r.data.results[0].percent === Math.round((hg.ranked[0].total / 110) * 1000) / 10
+      && !['rank', 'count', 'total', 'max'].some((k) => k in r.data.results[0]) && !JSON.stringify(r.data).includes('زياد'));
+    { const fr = (await ppl.c1.c('GET', '/api/my/feedback')).data.reports;
+      ok('بعد النشر يرى المتسابق تقريره بلا درجات (النص المعدَّل)', fr.length === 1 && fr[0].text.endsWith('أحسنت.') && !/[0-9٠-٩]/.test(fr[0].text) && !('total' in fr[0]));
+      ok('تقرير المتسابق لا يكشف غيره', !JSON.stringify(fr).includes('زياد')); }
     r = await chiefM('POST', '/api/qualify/preview', { stage: 'prelim', groupKey: hg.key, mode: 'count', value: 1 });
     ok('RES02: التعادل على آخر مقعد يظهر ولا يُفصل أبجديًا', r.status === 200 && r.data.tie && r.data.rows.every((x) => x.tieAtCut && !x.proposed));
     r = await chiefM('POST', '/api/qualify/approve', { stage: 'prelim', groupKey: hg.key, mode: 'count', value: 1 });
@@ -471,6 +532,24 @@ function client(base) {
     r = await chiefM('GET', '/api/results?stage=final');
     const blalP = (await chiefM('GET', '/api/results?branch=hifz')).data.groups.find((g) => g.name.includes('اليافعون')).ranked.find((x) => x.entryId === eB).total;
     ok('نهائي الحفظ: 65 + 15 + 10 + (التصفيات ÷ 110 × 10) + 10 للمفردات', Math.abs(r.data.groups[0].ranked[0].total - (100 + blalP / 110 * 10)) < 1e-5, [r.data.groups[0].ranked[0].total, blalP]);
+    { // كشف النهائي: لا يُعلن إلا بتأكيد مكتوب من الإدارة العليا (الحفل الختامي)
+      const fg = r.data.groups[0];
+      ok('رئيس التحكيم يعتمد كشف النهائي', (await chiefM('POST', '/api/results/approve', { stage: 'final', groupKey: fg.key })).status === 200);
+      const fs = (await chiefM('GET', '/api/results?stage=final')).data.groups[0].sheet.id;
+      ok('رئيس التحكيم لا ينشر كشف النهائي', (await chiefM('POST', '/api/results/publish', { sheetId: fs, confirm: 'إعلان النتائج النهائية' })).status === 403);
+      const np = await admin('POST', '/api/results/publish', { sheetId: fs });
+      ok('كشف النهائي لا يُنشر قبل تحديد موعد الحفل الختامي', np.status === 409 && /لم يُحدَّد موعد الحفل/.test(np.data.error), np.data);
+      await admin('PUT', '/api/ceremonies/M', { startsAt: Date.now() + 864e5, location: 'مسرح الجمعية', notify: false });
+      const np2 = await admin('POST', '/api/results/publish', { sheetId: fs, confirm: 'إعلان النتائج النهائية' });
+      ok('كشف النهائي لا يُنشر قبل حلول موعد الحفل الختامي ولو بالتأكيد', np2.status === 409 && /لا تُنشر قبل موعد الحفل/.test(np2.data.error), np2.data);
+      await admin('PUT', '/api/ceremonies/M', { startsAt: Date.now() - 60e3, location: 'مسرح الجمعية', notify: false });
+      const np3 = await admin('POST', '/api/results/publish', { sheetId: fs });
+      ok('بعد حلول موعد الحفل: لا يُنشر دون التأكيد المكتوب', np3.status === 409 && /اكتب/.test(np3.data.error));
+      ok('المتسابق لا يرى نتيجة النهائي قبل إعلانها', !(await ppl.c1.c('GET', '/api/my/results')).data.results.some((x) => x.stageName === 'النهائي'));
+      ok('الإدارة العليا تعلن كشف النهائي بالتأكيد المكتوب', (await admin('POST', '/api/results/publish', { sheetId: fs, confirm: 'إعلان النتائج النهائية' })).status === 200);
+      ok('بعد الإعلان يرى المتسابق نسبته في النهائي', (await ppl.c1.c('GET', '/api/my/results')).data.results.some((x) => x.stageName === 'النهائي' && x.percent > 0));
+      await admin('POST', '/api/results/publish', { sheetId: fs, publish: false });
+    }
     // التلاوة: قبل النهائي بمقطع المرحلة ومحكمي صوت ومحكم وقف، ودرجة التصفيات 10
     await chiefM('POST', `/api/tickets/${nx.data.ticket.id}/action`, { action: 'finish' }); // إنهاء اختبار التصفيات
     let tg = (await chiefM('GET', '/api/results?branch=tilawa')).data.groups.find((g) => g.name.includes('تدوير'));
@@ -501,6 +580,10 @@ function client(base) {
     ok('بنك المقرر يعرض مقاطعه', bk.items.length === 4 && bk.items.some((i) => i.note === 'من بداية الربع'));
     r = await admin('POST', '/api/admin/bank', { stage: 'semi', curriculumId: bk.id, surah: 'يس', ayahFrom: 1, ayahTo: 12 });
     ok('إضافة مقطع مكرر يدويًا مرفوضة', r.status === 400);
+    { const it = bk.items.find((i) => i.surah === 36 && i.ayahFrom === 1);
+      ok('تعديل مقطع في البنك', (await admin('PUT', '/api/admin/bank/' + it.id, { surah: 36, ayahFrom: 1, ayahTo: 13, note: 'معدّل' })).status === 200 && (await admin('GET', '/api/admin/bank?stage=semi')).data.curricula.find((c) => c.id === bk.id).items.some((i) => i.ayahTo === 13 && i.note === 'معدّل'));
+      ok('تعديل مقطع إلى مقطع موجود مرفوض', (await admin('PUT', '/api/admin/bank/' + it.id, { surah: bk.items.find((i) => i.id !== it.id).surah, ayahFrom: bk.items.find((i) => i.id !== it.id).ayahFrom, ayahTo: bk.items.find((i) => i.id !== it.id).ayahTo })).status === 400);
+      await admin('PUT', '/api/admin/bank/' + it.id, { surah: 36, ayahFrom: 1, ayahTo: 12, note: it.note }); }
     r = await admin('GET', '/api/admin/bank.xlsx?stage=semi');
     const bx = X.read(r.data);
     ok('تنزيل البنك ملف Excel يصلح نموذجًا للاستيراد', r.status === 200 && bx[0][0] === 'المسار' && bx.filter((x) => x[0] === 'تدوير' && x[1] === 'اليافعون').length === 4 && bx.some((x) => x[1] === 'البراعم' || x[1] === 'الشباب'));
@@ -697,9 +780,22 @@ function client(base) {
     r = await admin('POST', `/api/tests/${T.id}/publish`, {});
     ok('لا تُنشر النتائج قبل إغلاق الاختبار', r.status === 409);
     await admin('PUT', `/api/tests/${T.id}`, { ...T, status: 'closed' });
-    await admin('POST', `/api/tests/${T.id}/publish`, {});
+    await admin('DELETE', '/api/ceremonies/F');
+    r = await admin('POST', `/api/tests/${T.id}/publish`, { confirm: 'إعلان النتائج النهائية' });
+    ok('نتائج التفسير لا تُنشر قبل تحديد موعد الحفل لكل قسم أدّى الاختبار', r.status === 409 && /قسم النساء/.test(r.data.error), r.data);
+    await admin('PUT', '/api/ceremonies/F', { startsAt: Date.now() + 3600e3, location: 'قاعة النساء', notify: false });
+    r = await admin('POST', `/api/tests/${T.id}/publish`, { confirm: 'إعلان النتائج النهائية' });
+    ok('نتائج التفسير لا تُنشر قبل حلول موعد حفل أي قسم معني', r.status === 409 && /لا تُنشر قبل موعد الحفل الختامي لقسم النساء/.test(r.data.error), r.data);
+    await admin('PUT', '/api/ceremonies/F', { startsAt: Date.now() - 60e3, location: 'قاعة النساء', notify: false });
+    r = await admin('POST', `/api/tests/${T.id}/publish`, {});
+    ok('نتائج التفسير لا تُنشر دون التأكيد المكتوب (تُعلن في الحفل الختامي)', r.status === 409 && /الحفل الختامي/.test(r.data.error));
+    ok('المتسابق لا يرى نتيجة التفسير قبل نشرها', (await c6('GET', '/api/my/tests')).data.tests[0].result === null);
+    ok('رئيس التحكيم لا ينشر نتائج التفسير', (await chiefM('POST', `/api/tests/${T.id}/publish`, { confirm: 'إعلان النتائج النهائية' })).status === 403);
+    r = await admin('POST', `/api/tests/${T.id}/publish`, { confirm: 'إعلان النتائج النهائية' });
+    ok('الإدارة العليا تنشر نتائج التفسير بالتأكيد المكتوب', r.status === 200);
     r = await c6('GET', '/api/my/tests');
-    ok('بعد النشر يرى المتسابق درجته ومركزه في قسمه', r.data.tests[0].result && r.data.tests[0].result.score === 2 && r.data.tests[0].result.rank >= 1 && r.data.tests[0].result.count === 4, r.data.tests[0].result);
+    { const res = r.data.tests[0].result, mx = r.data.tests[0].max;
+      ok('بعد النشر يرى المتسابق نسبته المئوية فقط، بلا درجة خام ولا مركز', res && res.percent === Math.round((2 / mx) * 1000) / 10 && !['score', 'max', 'rank', 'count'].some((k) => k in res), res); }
     // انتهاء الوقت: إرسال آلي بزمن الخادم
     await admin('PUT', `/api/tests/${T2.id}`, { ...T2, status: 'draft' });
     const tq = (await admin('POST', `/api/tests/${T2.id}/questions`, { type: 'tf', text: 'سورة ق مكية', correct: 0 })).data.id;
@@ -713,8 +809,13 @@ function client(base) {
     ok('انتهاء الوقت يرسل المحاولة آليًا ويمنع الإجابة', r.data.status === 'submitted' && r.data.auto);
     r = await chiefM('PUT', `/api/questions/${tq}`, { type: 'tf', text: 'تعديل', correct: 1 });
     ok('السؤال الذي ظهر في محاولة لا يُعدَّل', r.status === 403 || r.status === 409);
-    r = await admin('PUT', `/api/questions/${tq}`, { type: 'tf', text: 'تعديل', correct: 1 });
-    ok('السؤال الذي ظهر في محاولة لا يُعدَّل حتى من الإدارة', r.status === 409);
+    ok('تصحيح سؤال ظهر للمتسابقين يتطلب سببًا', (await admin('PUT', `/api/questions/${tq}`, { type: 'tf', text: 'سورة ق مكية', correct: 1 })).status === 400);
+    ok('ولا يتغير نوعه', (await admin('PUT', `/api/questions/${tq}`, { type: 'mcq', text: 'x', options: ['أ', 'ب', 'ج'], correct: 1, reason: 'خطأ' })).status === 400);
+    db.prepare('UPDATE test_attempts SET answers=? WHERE test_id=?').run(JSON.stringify({ [tq]: { c: 1 } }), T2.id); // المتسابق أجاب «خطأ»
+    const sc0 = db.prepare('SELECT score FROM test_attempts WHERE test_id=?').get(T2.id).score;
+    r = await admin('PUT', `/api/questions/${tq}`, { type: 'tf', text: 'سورة ق مكية', correct: 1, points: 1, reason: 'مفتاح الإجابة أُدخل خطأ' });
+    const sc1 = db.prepare('SELECT score FROM test_attempts WHERE test_id=?').get(T2.id).score;
+    ok('الإدارة العليا تصحح سؤالًا ظهر للمتسابقين فتُعاد درجات المحاولات', r.status === 200 && r.data.regraded === 1 && sc0 === 0 && sc1 > 0 && db.prepare("SELECT 1 FROM audit WHERE entity='question' AND action='correct'").get());
     r = await chiefM('GET', '/api/results?stage=prelim&branch=tilawa');
     ok('كشف التلاوة يُظهر تقديم اختبار تفسير المقطع', r.data.groups.find((g) => g.name.includes('تدوير')).ranked.some((x) => x.tafsir === 'done'));
 
@@ -732,7 +833,8 @@ function client(base) {
     ok('إشعار نشر نتيجة اختبار التفسير', nn.rows.some((x) => x.event === 'test_result'));
     nn = await notes(ppl.c1.c);
     ok('إشعار النداء إلى اللجنة مع القاعة', nn.rows.some((x) => x.event === 'called' && x.body.includes('القاعة')));
-    ok('إشعار نشر النتيجة بالدرجة والترتيب', nn.rows.some((x) => x.event === 'result' && /الترتيب 1/.test(x.body)));
+    ok('إشعار نشر النتيجة بالنسبة المئوية وإشارة إلى التقرير، بلا ترتيب', nn.rows.some((x) => x.event === 'result' && /\d+(\.\d)?٪/.test(x.body) && /تقرير لجنة التحكيم/.test(x.body))
+      && !nn.rows.some((x) => x.event === 'result' && /الترتيب| من 110/.test(x.body)), nn.rows.filter((x) => x.event === 'result').map((x) => x.body));
     ok('إشعار قرار التأهل بعد النشر', nn.rows.some((x) => x.event === 'qualify' && /تأهلت إلى النهائي/.test(x.body)));
     r = await execM('POST', '/api/sessions', { stage: 'prelim', branch: 'hifz', startsAt: Date.now() + 3 * 3600e3, location: 'مقر الجمعية — القاعة الكبرى' });
     ok('تحديد موعد التصفيات يُشعر المعنيين في القسم', r.status === 200 && r.data.notified > 0);
@@ -757,6 +859,23 @@ function client(base) {
     ok('موعد الحفظ لا يُرسل لمن ليس في الحفظ', !nn.rows.some((x) => x.event === 'session'));
     r = await ppl.c2.c('GET', '/api/my/schedule');
     ok('مواعيدي: موعد مرحلة المشاركة وموقعها', r.data.rows.some((x) => x.session && x.session.location.includes('القاعة الكبرى')));
+    { // الحفل الختامي لكل قسم
+      const at = Date.now() + 40 * 864e5;
+      let c = await execM('PUT', '/api/ceremonies/M', { startsAt: at, location: 'مسرح الجمعية', note: 'اللباس الرسمي' });
+      ok('الإدارة التنفيذية تحدد موعد الحفل الختامي لقسمها ويُشعَر المتسابقون', c.status === 200 && c.data.ceremony.startsAt === at && c.data.notified > 0, c.data);
+      ok('لا تحدد موعد حفل القسم الآخر', (await execM('PUT', '/api/ceremonies/F', { startsAt: at, location: 'س' })).status === 403);
+      ok('رئيس التحكيم يطّلع ولا يعدّل موعد الحفل', (await chiefM('GET', '/api/ceremonies')).status === 200 && (await chiefM('PUT', '/api/ceremonies/M', { startsAt: at, location: 'س' })).status === 403);
+      c = await admin('PUT', '/api/ceremonies/F', { startsAt: at + 864e5, location: 'قاعة النساء' });
+      ok('الإدارة العليا تحدد موعد حفل قسم النساء', c.status === 200);
+      const both = (await admin('GET', '/api/ceremonies')).data.ceremonies;
+      ok('الإدارة العليا ترى موعدي القسمين', both.length === 2 && both.every((x) => x.startsAt));
+      ok('التنفيذية ترى موعد قسمها فقط', (await execM('GET', '/api/ceremonies')).data.ceremonies.length === 1);
+      ok('حفظ الموعد دون تغيير لا يكرر الإشعار', (await execM('PUT', '/api/ceremonies/M', { startsAt: at, location: 'مسرح الجمعية', note: 'اللباس الرسمي' })).data.notified === 0);
+      const my = (await ppl.c2.c('GET', '/api/my/schedule')).data.ceremony;
+      ok('المتسابق يرى موعد حفل قسمه ومكانه', my && my.startsAt === at && my.location === 'مسرح الجمعية');
+      ok('إشعار موعد الحفل الختامي يصل المتسابق', (await notes(ppl.c2.c)).rows.some((x) => x.event === 'ceremony'));
+      ok('موعد الحفل بلا مكان مرفوض', (await execM('PUT', '/api/ceremonies/M', { startsAt: at, location: '' })).status === 400);
+    }
     // التوزيع منشور لقسم الرجال: يُذكَّر كل متسابق قبل يومه، لا قبل اليوم الأول للجميع
     const sess = db.prepare('SELECT starts_at FROM stage_sessions WHERE id=?').get(sid).starts_at;
     const today = new Intl.DateTimeFormat('en-CA', { timeZone: CFG.timeZone }).format(new Date(sess));
@@ -894,6 +1013,89 @@ function client(base) {
         const z = db.prepare("SELECT r.id rid, e.id eid FROM registrations r JOIN people p ON p.id=r.person_id JOIN entries e ON e.registration_id=r.id WHERE p.is_test=1 AND r.section='F' AND r.category_id=? AND e.branch='hifz' AND e.track='cat' AND e.status='active' LIMIT 1").get(bar);
         const ci = await admin('POST', '/api/checkin', { registrationId: z.rid, stage: 'prelim', items: [{ entryId: z.eid }] });
         ok('تثبيت الحضور يسجّل المتسابقة مباشرة في لجنة فئتها ومسارها دون اختيار', ci.status === 200 && ci.data.tickets[0].committeeId === own && ci.data.tickets[0].status === 'waiting', ci.data);
+      }
+      console.log('نماذج اختبار الحفظ');
+      {
+        const H = require('../lib/hifz'), RBx = require('../lib/rubrics'); let r;
+        ok('بنك نماذج الحفظ سري: لا يراه المنسق ولا المحكم ولا التنفيذية ولا المتسابق', (await coordM('GET', '/api/admin/hifz')).status === 403 && (await jq1('GET', '/api/admin/hifz')).status === 403 && (await execM('GET', '/api/admin/hifz')).status === 403 && (await sara('GET', '/api/admin/hifz')).status === 403);
+        ok('رئيس التحكيم لا يحمّل النماذج (الإدارة العليا فقط)', (await chiefM('POST', '/api/admin/hifz/prepared', {})).status === 403);
+        r = await admin('POST', '/api/admin/hifz/prepared', {});
+        ok('تحميل النماذج المعدّة: 30 نموذجًا لكل مقرر حفظ في التصفيات والنهائي (480)', r.status === 200 && r.data.added === 480 && r.data.matched === 16, r.data);
+        ok('تحميلها مرة ثانية لا يكرر شيئًا', (await admin('POST', '/api/admin/hifz/prepared', {})).data.added === 0);
+        const hv = (await admin('GET', '/api/admin/hifz')).data;
+        ok('صفحة مقاطع الحفظ: ثمانية مقررات بمرحلتين', hv.curricula.length === 8 && hv.curricula.every((c) => c.stages.length === 2 && c.stages.every((x) => x.models.length === 30)));
+        const mv = (await chiefM('GET', '/api/admin/hifz/models/' + hv.curricula[0].stages[0].models[0].id)).data;
+        ok('معاينة نموذج البراعم: ثلاث سور كاملة بمفرداتها', mv.parts.length === 3 && mv.parts.every((p) => p.word && p.meaning && p.blocks.length === 1));
+        const allParts = db.prepare('SELECT parts FROM hifz_models').all().flatMap((m) => JSON.parse(m.parts));
+        const marked = allParts.filter((p) => H.partText(p).some((b) => b.ayat.some((x) => x.mark.length))).length;
+        ok('المفردة معلَّمة في نص الآية بالرسم العثماني في كل المقاطع تقريبًا', marked / allParts.length > 0.97, { marked, all: allParts.length });
+
+        const yaf = db.prepare("SELECT id FROM categories WHERE comp_id=? AND name='اليافعون'").get(cmp.id).id;
+        const pick = (track, cat) => db.prepare(`SELECT r.id rid, e.id eid FROM registrations r JOIN people p ON p.id=r.person_id JOIN entries e ON e.registration_id=r.id WHERE p.is_test=1 AND r.section='M' AND e.branch='hifz' AND e.track=? ${cat ? 'AND r.category_id=?' : ''} AND e.status='active' AND NOT EXISTS (SELECT 1 FROM tickets t WHERE t.entry_id=e.id) LIMIT 1`).get(...[track, ...(cat ? [cat] : [])]);
+        const y = pick('cat', yaf);
+        const cy = await admin('POST', '/api/checkin', { registrationId: y.rid, stage: 'prelim', items: [{ entryId: y.eid }] });
+        const tid = cy.data.tickets[0].id;
+        db.prepare("UPDATE tickets SET committee_id=?, status='waiting' WHERE id=?").run(hifzY.id, tid); // لجنة اليافعون في الاختبار فيها تداخل مقصود من اختبار سابق
+        ok('لا يُختار المقطع قبل النداء', (await coordM('POST', `/api/tickets/${tid}/hifz-draw`)).status === 409);
+        db.prepare("UPDATE tickets SET status='called', called_at=1 WHERE id=?").run(tid);
+        r = await coordM('POST', `/api/tickets/${tid}/action`, { action: 'start' });
+        ok('لا يبدأ اختبار الحفظ قبل اختيار المقطع', r.status === 409 && r.data.error.includes('اختر مقطع الحفظ'));
+        let q = (await coordM('GET', '/api/queues')).data.committees.flatMap((k) => (k.current ? [k.current] : [])).find((x) => x.id === tid);
+        ok('زر «اختيار المقطع» يظهر للمنسق بعد النداء', q && q.hifz && q.hifz.needed && !q.hifz.drawn);
+        r = await coordM('POST', `/api/tickets/${tid}/hifz-draw`);
+        const m1 = r.data.modelNo;
+        ok('المنسق يختار نموذجًا عشوائيًا من نماذج مقرر المتسابق (3 مقاطع)', r.status === 200 && m1 >= 1 && m1 <= 30 && r.data.parts === 3 && !r.data.already);
+        ok('الضغط مرة ثانية لا يغيّر النموذج', (await coordM('POST', `/api/tickets/${tid}/hifz-draw`)).data.modelNo === m1);
+        q = (await coordM('GET', '/api/queues')).data.committees.flatMap((k) => (k.current ? [k.current] : [])).find((x) => x.id === tid);
+        ok('المنسق يرى رقم النموذج فقط دون نص المقاطع', q.hifz.drawn && q.hifz.modelNo === m1 && !JSON.stringify(q).includes('blocks'));
+        ok('بعد الاختيار يبدأ الاختبار', (await coordM('POST', `/api/tickets/${tid}/action`, { action: 'start' })).status === 200);
+        r = await jq1('GET', '/api/judge/form/' + tid);
+        ok('المقاطع والمفردات تظهر للمحكم في استمارة الرصد بالرسم العثماني', r.status === 200 && r.data.hifz.drawn && r.data.hifz.modelNo === m1 && r.data.hifz.parts.length === 3 && r.data.hifz.parts.every((p) => p.blocks[0].ayat[0].words.length && p.word && p.meaning) && /[۟-ٰۭ]/.test(JSON.stringify(r.data.hifz.parts)), r.data.hifz);
+        ok('استمارة جودة الحفظ بعدد مقاطع النموذج', r.data.rubric.segments === 3);
+        { const ans = (a3) => ({ segments: a3.map((v) => ({ vocab_ok: v })) });
+          ok('المفردات بعد كل مقطع: صفر صحيح = 0، وواحد = 4، واثنان = 7، وثلاثة = 10', [[false, false, false], [true, false, false], [true, true, false], [true, true, true]].map((x) => RBx.compute('hifz_quality', ans(x), { segments: 3 }, true).extra).join() === '0,4,7,10');
+          ok('أربعة مقاطع: 0 و3 و5 و8 و10', [0, 1, 2, 3, 4].map((n) => RBx.compute('hifz_quality', { segments: [0, 1, 2, 3].map((i) => ({ vocab_ok: i < n })) }, { segments: 4 }, true).extra).join() === '0,3,5,8,10');
+          const mk1 = { s: 33, a: 12, w: 3, k: 'haraka_t' };
+          ok('مواضع الخلل على الكلمات تُحفظ مع العدد، ولا تزيد على العدد المرصود', RBx.compute('hifz_quality', { segments: [{ haraka_t: 1, marks: [mk1] }, {}, {}] }, { segments: 3 }).errors.length === 0 && RBx.compute('hifz_quality', { segments: [{ haraka_t: 0, marks: [mk1] }, {}, {}] }, { segments: 3 }).errors.length === 1 && RBx.compute('hifz_quality', { segments: [{ haraka_t: 1, marks: [{ ...mk1, k: 'x' }] }, {}, {}] }, { segments: 3 }).errors.length === 1);
+          const sv2 = await jq1('PUT', '/api/judge/form/' + tid, { data: { segments: [{ haraka_t: 1, marks: [mk1], vocab_ok: true }, { vocab_ok: false }, { vocab_ok: true }] } });
+          ok('المحكم يحفظ مواضع الخلل مع الاستمارة', sv2.status === 200 && (await jq1('GET', '/api/judge/form/' + tid)).data.evaluation.data.segments[0].marks[0].k === 'haraka_t');
+          ok('مع النموذج: جواب المفردات إلزامي ولا يُقبل الاختيار الإجمالي بدلًا منه', RBx.compute('hifz_quality', { segments: [{}, {}, {}], vocab: 10 }, { segments: 3, perSegment: true }, true).errors.some((e) => e.includes('جواب المفردة')) && RBx.compute('hifz_quality', { segments: [{}, {}, {}], vocab: 10 }, { segments: 3, perSegment: true }).extra === null);
+          ok('الخادم يرفض إرسال استمارة الحفظ دون أجوبة المفردات', (await jq1('PUT', '/api/judge/form/' + tid, { data: { segments: [{}, {}, {}], vocab: 10 }, submit: true })).status === 400);
+          ok('لا يُرسل التقييم قبل رصد جواب كل المفردات', RBx.compute('hifz_quality', { segments: [{ vocab_ok: true }, { vocab_ok: true }, {}] }, { segments: 3 }, true).errors.some((e) => e.includes('جواب المفردة')));
+          const sv = await jq1('PUT', '/api/judge/form/' + tid, { data: { segments: [{ haraka_t: 1, vocab_ok: true }, { vocab_ok: false }, { kalima_t: 2, vocab_ok: true }] } });
+          ok('المحكم يرصد تقييم كل مقطع وجواب مفردته، وتُحسب المفردات 7', sv.status === 200 && Math.abs(sv.data.evaluation.raw - 206 / 3) < 1e-5 && sv.data.evaluation.extra === 7, sv.data); }
+        ok('المتسابق لا يرى نموذجه', !JSON.stringify((await ppl.c1.c('GET', '/api/my/queue')).data).includes('modelNo'));
+        ok('إلغاء الاختيار لرئيس التحكيم بسبب مكتوب', (await coordM('POST', `/api/tickets/${tid}/hifz-reset`, { reason: 'خطأ' })).status === 403 && (await chiefM('POST', `/api/tickets/${tid}/hifz-reset`, { reason: 'خطأ في التشغيل' })).status === 200);
+        r = await coordM('POST', `/api/tickets/${tid}/hifz-draw`);
+        ok('بعد الإلغاء يُختار نموذج جديد من الأقل استعمالًا', r.status === 200 && r.data.modelNo !== m1 && db.prepare("SELECT COUNT(*) n FROM audit WHERE entity='hifz_draw'").get().n === 3);
+        // مسار خمسة أجزاء: أربعة مقاطع، والاستمارة بأربعة صفوف
+        const j = pick('j5');
+        const cj = await admin('POST', '/api/checkin', { registrationId: j.rid, stage: 'prelim', items: [{ entryId: j.eid }] });
+        const tj = cj.data.tickets[0].id;
+        db.prepare("UPDATE tickets SET status='called', called_at=?, committee_id=(SELECT id FROM committees WHERE comp_id=? AND section='M' AND stage='prelim' AND name='الحفظ: 5 + 10 + القرآن الكريم') WHERE id=?").run(Date.now(), cmp.id, tj);
+        ok('خمسة أجزاء: النموذج أربعة مقاطع', (await admin('POST', `/api/tickets/${tj}/hifz-draw`)).data.parts === 4);
+        const trow = db.prepare('SELECT t.*, e.branch, e.track FROM tickets t JOIN entries e ON e.id=t.entry_id WHERE t.id=?').get(tj);
+        ok('الاستمارة والحساب بأربعة مقاطع', H.segmentsFor(trow) === 4 && RBx.compute('hifz_quality', { segments: [{}, {}, {}, { haraka_t: 2 }] }, { segments: 4 }).raw === 69.5 && RBx.compute('hifz_quality', { segments: [{}, {}, {}, { haraka_t: 2 }] }, {}).raw === 70);
+        // تنزيل النماذج ورفعها يعيدها كما هي، ويبقى النموذج المختار عند صاحبه
+        const xl = await admin('GET', '/api/admin/hifz.xlsx');
+        const xrows = require('../lib/xlsx').read(xl.data);
+        ok('تنزيل النماذج Excel', xl.status === 200 && xrows.length === 1 + allParts.length);
+        const b64 = Buffer.from(xl.data).toString('base64');
+        r = await admin('POST', '/api/admin/hifz/import', { file: { name: 'h.xlsx', data: b64 } });
+        ok('رفع النماذج من Excel يستبدلها', r.status === 200 && r.data.models === 480 && db.prepare('SELECT COUNT(*) n FROM hifz_models WHERE active=1').get().n === 480, r.data);
+        ok('النموذج الذي اختير قبل الرفع يبقى عند صاحبه', H.liveDraw(trow.entry_id, 'prelim') && (await jq1('GET', '/api/judge/form/' + tid)).data.hifz.drawn);
+        const bad = xrows.map((x) => x.slice()); bad[1][8] = 999;
+        r = await admin('POST', '/api/admin/hifz/import', { file: { name: 'h.xlsx', data: Buffer.from(require('../lib/xlsx').write([{ name: 's', rows: bad }])).toString('base64') } });
+        ok('ملف فيه آية خارج السورة يُرفض كله', r.status === 400 && db.prepare('SELECT COUNT(*) n FROM hifz_models WHERE active=1').get().n === 480);
+        { const lv = H.liveDraw(trow.entry_id, 'prelim'), mid = db.prepare('SELECT id FROM hifz_models WHERE curriculum_id=(SELECT curriculum_id FROM hifz_models WHERE id=?) AND stage=? AND active=1 ORDER BY model_no LIMIT 1').get(lv.model_id, 'prelim').id;
+          db.prepare('UPDATE hifz_draws SET model_id=? WHERE id=?').run(mid, lv.id); // متسابق اختير له نموذج فعّال
+          const mv2 = (await admin('GET', '/api/admin/hifz/models/' + mid)).data;
+          const raw2 = mv2.raw.map((p, i) => (i === 0 ? { ...p, meaning: p.meaning + ' (مصحَّح)' } : p));
+          r = await admin('PUT', '/api/admin/hifz/models/' + mid, { parts: raw2 });
+          const nw = db.prepare('SELECT * FROM hifz_models WHERE id=?').get(r.data.id);
+          ok('تعديل نموذج سبق اختياره: نسخة جديدة بالرقم نفسه، ويبقى السابق عند من اختير له', r.status === 200 && r.data.id !== mid && nw.model_no === mv2.no && nw.active === 1 && db.prepare('SELECT active FROM hifz_models WHERE id=?').get(mid).active === 0 && H.liveDraw(trow.entry_id, 'prelim').model_id === mid);
+          ok('رئيس التحكيم يطّلع ولا يعدّل النماذج', (await chiefM('PUT', '/api/admin/hifz/models/' + r.data.id, { parts: raw2 })).status === 403);
+          ok('تعديل نموذج بمقطع خارج المصحف مرفوض', (await admin('PUT', '/api/admin/hifz/models/' + r.data.id, { parts: [{ ...raw2[0], toAyah: 999 }] })).status === 400); }
       }
       ok('الحذف يتطلب عبارة التأكيد', (await admin('POST', '/api/admin/trial/clear', { confirm: 'نعم' })).status === 400);
       const cl = await admin('POST', '/api/admin/trial/clear', { confirm: 'حذف بيانات التجربة' });
