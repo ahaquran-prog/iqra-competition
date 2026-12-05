@@ -245,7 +245,7 @@ const vLogin = () => `<div class="auth card"><span class="emb">${LOGO_C}</span><
   <form data-form="login"><p class="err" hidden></p>
   <div class="field"><label for="l-login">رقم الهوية أو اسم المستخدم</label><input id="l-login" class="ltr" autocomplete="username" required></div>
   <div class="field"><label for="l-pass">كلمة المرور</label><input id="l-pass" type="password" autocomplete="current-password" required></div>
-  <button class="btn pri" type="submit">دخول</button></form>
+  <button class="btn pri" type="submit">دخول</button></form><div class="sso-slot"></div>
   ${meta.allowSignup ? '<p class="switch">ليس لديك حساب متسابق؟ <a href="#signup">أنشئ حسابًا</a></p>' : ''}
   <p class="switch note">نسيت كلمة المرور؟ تواصل مع الإدارة التنفيذية لقسمك لإعادة تعيينها.</p></div>`;
 const vSignup = () => !meta.allowSignup ? `<div class="auth card"><h1>إنشاء حساب</h1><p>إنشاء الحسابات من الموقع متوقف حاليًا. تواصل مع إدارة المسابقة.</p></div>` :
